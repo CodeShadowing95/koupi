@@ -29,6 +29,8 @@ export const EVENT_RULE: RateLimitRule = { limit: 120, windowSeconds: 60 * 60 };
 export const VITALS_RULE: RateLimitRule = { limit: 300, windowSeconds: 60 * 60 };
 /** API publique v1 (lecture) : 60 requêtes par IP et par minute. Les réponses en cache du CDN n'y passent pas. */
 export const API_RULE: RateLimitRule = { limit: 60, windowSeconds: 60 };
+/** Serveur MCP (lecture, ADR-0054) : 60 requêtes par IP et par minute, compteur séparé de celui de l'API. */
+export const MCP_RULE: RateLimitRule = { limit: 60, windowSeconds: 60 };
 
 // Compte un essai pour cette clé, en une seule requête atomique (pas de course entre deux requêtes simultanées).
 // La fenêtre est fixe : elle s'ouvre au premier essai et dure windowSeconds.
