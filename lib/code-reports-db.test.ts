@@ -51,6 +51,26 @@ describe('recordCodeReport', () => {
     expect(await report(id, 'ip-a', new Date(t0.getTime() + day))).toMatchObject({ ok: true });
   });
 
+  it('lit un uuid en majuscules comme le même code : second signalement refusé', async () => {
+    const id = await newCode('UPPER');
+    expect(await report(id, 'ip-a', t0)).toMatchObject({ ok: true });
+    expect(await report(id.toUpperCase(), 'ip-a', new Date(t0.getTime() + 60_000))).toEqual({ ok: false, error: 'duplicate' });
+  });
+
+  it('limite de 24 h : à 23 h 59 refusé, à 24 h 01 accepté', async () => {
+    const id = await newCode('EDGE');
+    await report(id, 'ip-a', t0);
+    expect(await report(id, 'ip-a', new Date(t0.getTime() + day - 60_000))).toEqual({ ok: false, error: 'duplicate' });
+    expect(await report(id, 'ip-a', new Date(t0.getTime() + day + 60_000))).toMatchObject({ ok: true });
+  });
+
+  it('deux envois simultanés de la même IP : un seul est gardé', async () => {
+    const id = await newCode('RACE');
+    const results = await Promise.all([report(id, 'ip-a', t0), report(id, 'ip-a', t0), report(id, 'ip-a', t0)]);
+    expect(results.filter(result => result.ok)).toHaveLength(1);
+    expect(await db.select().from(schema.codeReports).where(eq(schema.codeReports.codeId, id))).toHaveLength(1);
+  });
+
   it('répond « introuvable » pour un code inconnu, caché ou archivé', async () => {
     expect(await report('7f9c24e8-3b1a-4c55-9a77-0d2f6b1e8a10', 'ip-a', t0)).toEqual({ ok: false, error: 'not_found' });
     const hidden = await newCode('HIDDEN', 'pending');

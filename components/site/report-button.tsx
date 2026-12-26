@@ -63,7 +63,7 @@ export function ReportButton({ codeId, dark = false }: { codeId: string; dark?: 
       </button>
       {open && (
         // Un clic dans la fenêtre ne doit rien déclencher sur le coupon qui la contient (copier, ouvrir…).
-        <dialog ref={dialog} className="k-req-dialog" aria-labelledby={titleId} onClose={() => setOpen(false)}
+        <dialog ref={dialog} className="k-req-dialog k-report-dialog" aria-labelledby={titleId} onClose={() => setOpen(false)}
           onClick={event => { event.stopPropagation(); if (event.target === dialog.current) close(); }} onKeyDown={event => event.stopPropagation()}>
           <div className="k-req-body">
             <button type="button" className="k-req-close" aria-label="Fermer" onClick={close}>×</button>

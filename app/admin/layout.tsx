@@ -37,9 +37,16 @@ async function requestsToHandle() {
 
 async function waiting(): Promise<NavWaiting> {
   try {
-    const db = getDb();
-    const [counts, newReports] = await Promise.all([navWaitingCounts(db), countNewReports(db)]);
-    return { ...counts, newReports };
+    return await navWaitingCounts(getDb());
+  } catch {
+    return {};
+  }
+}
+
+// À part : une erreur sur code_reports ne doit pas faire disparaître les autres compteurs du menu.
+async function reportsToHandle(): Promise<NavWaiting> {
+  try {
+    return { newReports: await countNewReports(getDb()) };
   } catch {
     return {};
   }
@@ -51,7 +58,7 @@ async function waiting(): Promise<NavWaiting> {
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const signedIn = await verifyAdminToken((await cookies()).get(ADMIN_COOKIE)?.value, process.env.SESSION_SECRET);
   const [toTest, newFeedback, newRequests, more, media] = signedIn
-    ? await Promise.all([codesToTest(), feedbackToRead(), requestsToHandle(), waiting(), getMediaMap()])
+    ? await Promise.all([codesToTest(), feedbackToRead(), requestsToHandle(), Promise.all([waiting(), reportsToHandle()]).then(([counts, reports]) => ({ ...counts, ...reports })), getMediaMap()])
     : [0, 0, 0, {}, { avatars: {}, logos: {} }];
   return (
     <div className="admin-root" suppressHydrationWarning>

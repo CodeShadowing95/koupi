@@ -1,6 +1,6 @@
 // Signalements d'un code (ADR-0052) : enregistrement par un visiteur, file de l'admin, règle « À tester ».
 // L'IP hachée sert à ne compter qu'un signalement par personne et par jour, jamais à l'afficher : aucune fonction d'ici ne la renvoie.
-import { and, count, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/db';
 import { codeLogs, codeReports, codes, creators, tools } from '@/db/schema';
 import { applyCodeAction } from './codes-admin';
@@ -24,10 +24,15 @@ async function publicCodeStatus(db: Db, id: string): Promise<{ status: string; a
 export async function recordCodeReport(db: Db, input: CodeReportInput, ipHash: string, now = new Date()): Promise<RecordReportResult> {
   const code = await publicCodeStatus(db, input.codeId);
   if (!code) return { ok: false, error: 'not_found' };
-  const [again] = await db.select({ id: codeReports.id }).from(codeReports)
-    .where(and(eq(codeReports.codeId, input.codeId), eq(codeReports.ipHash, ipHash), gt(codeReports.createdAt, new Date(now.getTime() - DAY_MS)))).limit(1);
-  if (again) return { ok: false, error: 'duplicate' };
-  await db.insert(codeReports).values({ codeId: input.codeId, reason: input.reason, note: input.note, ipHash, createdAt: now });
+  // Une seule instruction : l'insertion n'a lieu que s'il n'existe pas déjà un signalement de cette IP sur ce code dans les 24 h.
+  // Deux envois simultanés ne peuvent donc pas passer tous les deux (pas de contrôle puis d'insertion séparés).
+  const since = new Date(now.getTime() - DAY_MS).toISOString();
+  const result = await db.execute(sql`insert into code_reports (code_id, reason, note, ip_hash, status, created_at)
+    select ${input.codeId}::uuid, ${input.reason}, ${input.note}, ${ipHash}, 'new', ${now.toISOString()}::timestamptz
+    where not exists (select 1 from code_reports where code_id = ${input.codeId}::uuid and ip_hash = ${ipHash} and created_at > ${since}::timestamptz)
+    returning id`);
+  const inserted = Array.isArray(result) ? result : (result as unknown as { rows: unknown[] }).rows;
+  if (!inserted.length) return { ok: false, error: 'duplicate' };
 
   // Seuls comptent les signalements encore à traiter : écartés ou acceptés par l'admin, ils ne comptent plus.
   const recent = await db.select({ ipHash: codeReports.ipHash, createdAt: codeReports.createdAt }).from(codeReports)
