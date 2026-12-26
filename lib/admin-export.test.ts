@@ -14,7 +14,7 @@ describe('codesCsv', () => {
     const lines = codesCsv([code]).replace('﻿', '').trim().split('\r\n');
     expect(lines).toHaveLength(2);
     expect(lines[0].startsWith('Outil;Créateur;Code;Réduction;Statut')).toBe(true);
-    expect(lines[1]).toBe("Notion;Ali;ALI20;-20 %;Vérifié;oui;2026-10-20;4;75;https://youtu.be/x;\"Ma vidéo; épisode 2\";;;2026-09-01");
+    expect(lines[1]).toBe("Notion;Ali;ALI20;-20 %;Source vérifiée;oui;2026-10-20;4;75;https://youtu.be/x;\"Ma vidéo; épisode 2\";;;2026-09-01");
   });
   it('leaves the success rate empty without votes', () => {
     expect(codesCsv([{ ...code, votes: 0, success: 0 }]).split('\r\n')[1]).toContain(';0;;https://');

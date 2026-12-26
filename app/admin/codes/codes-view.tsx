@@ -19,14 +19,14 @@ import { CODE_ORIGINS, CODE_ORIGIN_LABELS, isCodeOrigin, type CodeOrigin } from 
 import { calendarDay, parisDate } from '@/lib/paris-date';
 
 const statusLabel: Record<Code['status'], { label: string; className: string }> = {
-  verified: { label: 'Vérifié', className: 'adm-pill adm-pill-ok' },
+  verified: { label: 'Source vérifiée', className: 'adm-pill adm-pill-ok' },
   to_test: { label: 'À tester', className: 'adm-pill adm-pill-warn' },
   pending: { label: 'En attente', className: 'adm-pill' },
   rejected: { label: 'Rejeté', className: 'adm-pill adm-pill-bad' },
 };
 type Filter = 'all' | 'archived' | 'retest' | 'expiring' | 'expired' | Code['status'];
 const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Vérifiés' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
+  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Source vérifiée' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
 ];
 const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (filter === 'archived') return Boolean(code.archived);
@@ -107,7 +107,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
           <div>
             <span className="eyebrow">Catalogue</span>
             <h1>Codes</h1>
-            <p>Vérifie la source, complète la réduction, puis publie uniquement les codes fiables. Seuls les codes vérifiés et à tester sont visibles sur le site.</p>
+            <p>Vérifie la source, complète la réduction, puis publie uniquement les codes fiables. Seuls les codes à source vérifiée et à tester sont visibles sur le site.</p>
           </div>
           <div className="adm-head-actions"><RefreshButton /><ExportMenu type="codes" /><button type="button" className="adm-btn adm-btn-pri" onClick={() => setEditing({ kind: 'create' })}>+ Nouveau code</button></div>
         </div>

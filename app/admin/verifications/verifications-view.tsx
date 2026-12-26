@@ -34,7 +34,7 @@ const filters: { value: Filter; label: string }[] = [
   { value: 'retest', label: 'Retests' },
 ];
 const verdictClass: Record<Verdict, string> = { clear: 'is-ok', doubt: 'is-warn', reject: 'is-bad', none: 'is-none' };
-const statusLabel: Record<QueueItem['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Vérifié' };
+const statusLabel: Record<QueueItem['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Source vérifiée' };
 const isRetest = (item: QueueItem) => item.status === 'verified';
 const matchesFilter = (item: QueueItem, filter: Filter) => filter === 'retest' ? isRetest(item) : !isRetest(item) && (filter === 'all' || verdictOf(item.check) === filter);
 const shortDay = (day: string) => calendarDay(day, { day: 'numeric', month: 'short', year: 'numeric' });

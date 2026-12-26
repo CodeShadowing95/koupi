@@ -130,7 +130,7 @@ describe('parseFilters et filtersToParams', () => {
 describe('activeFilters', () => {
   it('liste chaque filtre actif avec ce qu\'il faut changer pour le retirer', () => {
     const pills = activeFilters({ ...DEFAULT_FILTERS, query: 'nord', trust: ['payment', 'recent'], fresh: true }, { tool: () => '', creator: () => '' });
-    expect(pills.map(pill => pill.label)).toEqual(['« nord »', 'Testé au paiement', 'Vérifié ces 30 jours', 'Ajoutés cette semaine']);
+    expect(pills.map(pill => pill.label)).toEqual(['« nord »', 'Testé au paiement', 'Source vérifiée ces 30 jours', 'Ajoutés cette semaine']);
     expect(pills[1].patch).toEqual({ trust: ['recent'] });
     expect(pills[3].patch).toEqual({ fresh: false });
   });

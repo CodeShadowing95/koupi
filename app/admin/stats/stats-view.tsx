@@ -118,7 +118,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
   const statusSeries: Series[] = [
     { label: 'En attente', data: [stats.counts.pending], color: '--st-pending' },
     { label: 'À tester', data: [stats.counts.to_test], color: '--st-test' },
-    { label: 'Vérifié', data: [stats.counts.verified], color: '--st-ok' },
+    { label: 'Source vérifiée', data: [stats.counts.verified], color: '--st-ok' },
     { label: 'Rejeté', data: [stats.counts.rejected], color: '--st-rejected' },
   ];
   const statusLabels = ['Codes'];
