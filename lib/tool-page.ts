@@ -36,8 +36,3 @@ export function toolPageDescription(tool: string, best: Pick<Code, 'creator' | '
   if (others > 0) return `${lead}, et ${others} ${others > 1 ? 'autres codes' : 'autre code'} de créateurs. Chaque code est relié à la vidéo d’où il vient.`;
   return isTrusted(best) ? `${lead}. Source vérifiée par Merkod, reliée à la vidéo d’où vient le code.` : `${lead}. Relié à la vidéo d’où il vient, les votes disent s’il marche.`;
 }
-
-/** Phrase de réussite, seulement à partir de 3 votes (en dessous, le taux ne veut rien dire). */
-export function votesSummary(code: Pick<Code, 'votes' | 'success'>) {
-  return code.votes < 3 ? null : `Marche pour ${code.success} % des ${code.votes} personnes qui ont voté`;
-}

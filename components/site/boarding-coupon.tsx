@@ -16,6 +16,7 @@ import { CodeThumbs } from '@/components/site/code-thumbs';
 import { CodeMenu } from '@/components/site/code-menu';
 import { CreatorMark } from '@/components/site/creator-mark';
 import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
+import { feedbackSentence } from '@/lib/recent-feedback';
 
 // Le coupon du site : un seul modèle pour tous les codes (accueil, catégories, page Codes, créateurs, autres codes d'un outil).
 // Posé debout (talon en bas) dans une grille `.k-pass-grid`, couché (talon à droite) dans une liste `.k-pass-rows`. Même papier et même talon bleu, avec le créateur et les infos utiles (réduction, réussite, votes, date). Un clic sur le talon le détache
@@ -112,6 +113,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
           <span className="k-pass-discount is-detail">{code.discount}</span>
           {code.expiresOn && <small className="k-pass-expiry">Jusqu’au {shortDate(code.expiresOn)}</small>}
         </p>
+        {feedbackSentence(code.feedback) && <p className="k-pass-feedback">{feedbackSentence(code.feedback)}</p>}
           </>}
       </div>
 

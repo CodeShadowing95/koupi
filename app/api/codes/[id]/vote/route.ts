@@ -26,10 +26,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!once.allowed) return NextResponse.json({ error: 'Tu as déjà voté pour ce code aujourd’hui. Merci !' }, { status: 409 });
     const votes = await recordVote(db, id, parsed.data.worked);
     if (!votes) return NextResponse.json({ error: 'Code introuvable.' }, { status: 404 });
-    // Le site lit les votes dans le catalogue en cache (5 min) : on le rafraîchit pour que le vote s'y voie tout de suite.
+    // Le site lit les retours des 30 derniers jours dans le catalogue en cache : on le vide pour que le vote s'y voie tout de suite (ADR-0051).
     revalidateCatalog();
     if (Math.random() < 0.02) await pruneRateLimits(db).catch(error => console.error('rate limit prune failed', error));
-    return NextResponse.json({ ok: true, ...votes });
+    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('vote failed', error);
     return NextResponse.json({ error: 'Le vote n’a pas pu être enregistré.' }, { status: 500 });
