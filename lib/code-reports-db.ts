@@ -1,6 +1,6 @@
 // Signalements d'un code (ADR-0052) : enregistrement par un visiteur, file de l'admin, règle « À tester ».
 // L'IP hachée sert à ne compter qu'un signalement par personne et par jour, jamais à l'afficher : aucune fonction d'ici ne la renvoie.
-import { and, count, desc, eq, gt, gte, inArray, isNull, ne } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@/db';
 import { codeLogs, codeReports, codes, creators, tools } from '@/db/schema';
 import { applyCodeAction } from './codes-admin';
@@ -11,10 +11,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type RecordReportResult = { ok: true; flagged: boolean } | { ok: false; error: 'not_found' | 'duplicate' };
 
 /** Le code existe-t-il et est-il visible sur le site ? On ne signale pas un code caché. */
-async function publicCodeStatus(db: Db, id: string): Promise<{ status: string; archived: boolean } | null> {
-  const [row] = await db.select({ status: codes.status }).from(codes)
+async function publicCodeStatus(db: Db, id: string): Promise<{ status: string; archived: boolean; lastTestedAt: Date | null } | null> {
+  const [row] = await db.select({ status: codes.status, lastTestedAt: codes.lastTestedAt }).from(codes)
     .where(and(eq(codes.id, id), isNull(codes.archivedAt), inArray(codes.status, ['verified', 'to_test']))).limit(1);
-  return row ? { status: row.status, archived: false } : null;
+  return row ? { status: row.status, archived: false, lastTestedAt: row.lastTestedAt } : null;
 }
 
 /**
@@ -29,9 +29,9 @@ export async function recordCodeReport(db: Db, input: CodeReportInput, ipHash: s
   if (again) return { ok: false, error: 'duplicate' };
   await db.insert(codeReports).values({ codeId: input.codeId, reason: input.reason, note: input.note, ipHash, createdAt: now });
 
-  // Les signalements écartés par l'admin ne comptent plus.
+  // Seuls comptent les signalements encore à traiter : écartés ou acceptés par l'admin, ils ne comptent plus.
   const recent = await db.select({ ipHash: codeReports.ipHash, createdAt: codeReports.createdAt }).from(codeReports)
-    .where(and(eq(codeReports.codeId, input.codeId), ne(codeReports.status, 'dismissed'), gte(codeReports.createdAt, new Date(now.getTime() - REPORT_FLAG_WINDOW_DAYS * DAY_MS))));
+    .where(and(eq(codeReports.codeId, input.codeId), eq(codeReports.status, 'new'), gte(codeReports.createdAt, new Date(now.getTime() - REPORT_FLAG_WINDOW_DAYS * DAY_MS))));
   if (!shouldFlagToTest({ code, reports: recent, now })) return { ok: true, flagged: false };
 
   // La condition sur le statut évite un double passage (et un double journal) si deux signalements arrivent ensemble.
@@ -40,7 +40,7 @@ export async function recordCodeReport(db: Db, input: CodeReportInput, ipHash: s
   const people = new Set(recent.map(report => report.ipHash)).size;
   await db.insert(codeLogs).values({
     codeId: input.codeId, action: 'to_test', previousStatus: 'verified', nextStatus: 'to_test',
-    note: `Signalé par ${people} personnes différentes en ${REPORT_FLAG_WINDOW_DAYS} jours : à retester. Un signalement n’est pas une preuve.`,
+    note: `Signalé par ${people} adresses différentes en ${REPORT_FLAG_WINDOW_DAYS} jours : à retester. Un signalement n’est pas une preuve, et une même personne peut avoir plusieurs adresses : à vérifier avant de conclure.`,
   });
   return { ok: true, flagged: true };
 }

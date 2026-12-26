@@ -63,6 +63,14 @@ describe('shouldFlagToTest', () => {
     expect(shouldFlagToTest({ code: verified, reports: [justOutside, report('b'), report('c')], now })).toBe(false);
   });
 
+  it('ignore les signalements antérieurs au dernier test du code (bornes strictes)', () => {
+    const reports = [report('a', 3), report('b', 2), report('c', 1)];
+    expect(shouldFlagToTest({ code: { ...verified, lastTestedAt: null }, reports, now })).toBe(true);
+    expect(shouldFlagToTest({ code: { ...verified, lastTestedAt: daysAgo(4) }, reports, now })).toBe(true);
+    expect(shouldFlagToTest({ code: { ...verified, lastTestedAt: daysAgo(2.5) }, reports, now })).toBe(false);
+    expect(shouldFlagToTest({ code: { ...verified, lastTestedAt: daysAgo(3) }, reports, now })).toBe(false);
+  });
+
   it('ne fait rien si le code est déjà à tester, pas publié ou archivé', () => {
     const reports = [report('a'), report('b'), report('c')];
     expect(shouldFlagToTest({ code: { status: 'to_test', archived: false }, reports, now })).toBe(false);

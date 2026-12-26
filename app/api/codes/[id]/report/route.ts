@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
-import { clientHash, clientIp } from '@/lib/client';
+import { clientIp } from '@/lib/client';
+import { normalizeReportIp } from '@/lib/report-ip';
+import { hashIp } from '@/lib/submissions';
 import { parseCodeReport } from '@/lib/code-reports';
 import { recordCodeReport } from '@/lib/code-reports-db';
 import { revalidateCatalog } from '@/lib/catalog-server';
@@ -33,7 +35,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'La vérification anti-robot a échoué. Recharge la page et réessaie.' }, { status: 400 });
     }
     const db = getDb();
-    const ipHash = clientHash(request, salt);
+    // Adresse normalisée (IPv6 en /64, IPv4 mappée ramenée à l'IPv4) : une même personne ne change pas d'identité en changeant d'écriture.
+    const ipHash = hashIp(normalizeReportIp(clientIp(request)), salt);
     const burst = await consumeRateLimit(db, `report:${ipHash}`, REPORT_RULE);
     if (!burst.allowed) return NextResponse.json({ error: 'Tu as déjà fait plusieurs signalements. Réessaie plus tard.' }, { status: 429, headers: { 'Retry-After': String(burst.retryAfterSeconds) } });
     const result = await recordCodeReport(db, parsed.value, ipHash);

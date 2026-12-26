@@ -15,7 +15,8 @@ const base: CodeInput = {
   sourceTitle: '', creatorLink: null, note: null, status: 'verified',
 };
 const day = 24 * 60 * 60 * 1000;
-const t0 = new Date('2026-12-01T10:00:00Z');
+// Après la création des codes (un code vérifié a une date de test) : les signalements viennent toujours après.
+const t0 = new Date(Date.now() + 60 * 60 * 1000);
 
 beforeAll(async () => {
   db = drizzle(new PGlite(), { schema }) as unknown as Db;
@@ -69,7 +70,8 @@ describe('recordCodeReport', () => {
     const logs = await db.select().from(schema.codeLogs).where(eq(schema.codeLogs.codeId, id));
     const flag = logs.find(log => log.action === 'to_test');
     expect(flag).toMatchObject({ previousStatus: 'verified', nextStatus: 'to_test' });
-    expect(flag?.note).toMatch(/3 personnes différentes/);
+    expect(flag?.note).toMatch(/3 adresses différentes/);
+    expect(flag?.note).toMatch(/plusieurs adresses/);
     // Un quatrième signalement ne refait pas de ligne : le code est déjà à tester.
     expect(await report(id, 'ip-d', new Date(t0.getTime() + 3 * day))).toMatchObject({ flagged: false });
     expect((await db.select().from(schema.codeLogs).where(eq(schema.codeLogs.codeId, id))).filter(log => log.action === 'to_test')).toHaveLength(1);
@@ -81,6 +83,28 @@ describe('recordCodeReport', () => {
     await report(id, 'ip-b', new Date(t0.getTime() + 8 * day));
     expect(await report(id, 'ip-c', new Date(t0.getTime() + 15 * day))).toMatchObject({ flagged: false });
     expect(await statusOf(id)).toBe('verified');
+  });
+
+  it('ne compte pas les signalements d’avant le dernier test de l’admin', async () => {
+    const id = await newCode('TESTED');
+    for (const ip of ['a', 'b', 'c']) await report(id, `ip-${ip}`, t0);
+    expect(await statusOf(id)).toBe('to_test');
+    // L'admin teste le code et le revérifie.
+    await db.update(schema.codes).set({ status: 'verified', lastTestedAt: new Date(t0.getTime() + day) }).where(eq(schema.codes.id, id));
+    expect(await report(id, 'ip-d', new Date(t0.getTime() + 2 * day))).toMatchObject({ ok: true, flagged: false });
+    expect(await statusOf(id)).toBe('verified');
+    // Il faut de nouveau 3 personnes depuis ce test.
+    await report(id, 'ip-e', new Date(t0.getTime() + 3 * day));
+    expect(await report(id, 'ip-f', new Date(t0.getTime() + 4 * day))).toMatchObject({ flagged: true });
+  });
+
+  it('ne compte pas un signalement déjà accepté', async () => {
+    const id = await newCode('ACCEPTED');
+    await report(id, 'ip-a', t0);
+    await report(id, 'ip-b', t0);
+    const [first] = await db.select().from(schema.codeReports).where(eq(schema.codeReports.codeId, id));
+    await handleCodeReport(db, first.id, { action: 'accept' });
+    expect(await report(id, 'ip-c', new Date(t0.getTime() + day))).toMatchObject({ flagged: false });
   });
 
   it('ne compte pas un signalement écarté par l’admin', async () => {

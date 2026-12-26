@@ -48,11 +48,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Faut-il remettre ce code « À tester » ? Oui quand un code publié (source vérifiée, non archivé) a reçu des signalements
  * de {@link REPORT_FLAG_THRESHOLD} personnes différentes sur les {@link REPORT_FLAG_WINDOW_DAYS} derniers jours (bornes comprises).
- * Les signalements écartés par l'admin ne doivent pas être passés ici.
+ * Ne passer que les signalements encore « à traiter » : ceux que l'admin a écartés ou acceptés ne comptent plus. Ceux d'avant
+ * le dernier test du code (lastTestedAt) sont ignorés.
  */
-export function shouldFlagToTest(input: { code: { status: string; archived: boolean }; reports: { ipHash: string; createdAt: Date }[]; now: Date }): boolean {
+export function shouldFlagToTest(input: { code: { status: string; archived: boolean; lastTestedAt?: Date | null }; reports: { ipHash: string; createdAt: Date }[]; now: Date }): boolean {
   if (input.code.archived || input.code.status !== 'verified') return false;
   const since = input.now.getTime() - REPORT_FLAG_WINDOW_DAYS * DAY_MS;
-  const people = new Set(input.reports.filter(report => report.createdAt.getTime() >= since && report.createdAt.getTime() <= input.now.getTime()).map(report => report.ipHash));
+  // Un signalement d'avant le dernier test de l'admin est périmé : l'admin a vu le code depuis.
+  const tested = input.code.lastTestedAt?.getTime() ?? -Infinity;
+  const people = new Set(input.reports
+    .filter(report => report.createdAt.getTime() >= since && report.createdAt.getTime() <= input.now.getTime() && report.createdAt.getTime() > tested)
+    .map(report => report.ipHash));
   return people.size >= REPORT_FLAG_THRESHOLD;
 }

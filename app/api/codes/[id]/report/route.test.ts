@@ -83,6 +83,15 @@ describe('POST /api/codes/[id]/report', () => {
   });
 });
 
+describe('POST /api/codes/[id]/report : adresses équivalentes', () => {
+  it('compte une seule personne pour une IPv4 et sa forme mappée, et pour deux adresses d’un même /64', async () => {
+    expect((await send(codeId, { reason: 'other' }, '198.51.100.40')).status).toBe(200);
+    expect((await send(codeId, { reason: 'other' }, '::ffff:198.51.100.40')).status).toBe(409);
+    expect((await send(codeId, { reason: 'other' }, '2001:db8:aa:bb::1')).status).toBe(200);
+    expect((await send(codeId, { reason: 'other' }, '2001:db8:aa:bb:1234::9')).status).toBe(409);
+  });
+});
+
 describe('POST /api/codes/[id]/report avec Turnstile', () => {
   afterEach(() => { delete process.env.TURNSTILE_SECRET_KEY; vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
