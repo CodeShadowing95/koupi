@@ -26,6 +26,8 @@ export const routes = {
   /** Page « Ton avis » : remarques, idées et problèmes des visiteurs. */
   feedback: '/feedback',
   transparency: '/transparency',
+  /** Page « Merkod pour les assistants IA » : l'API publique v1 expliquée, avec des exemples de requêtes. */
+  forAi: '/for-ai',
   legal: '/legal',
   privacy: '/privacy',
 } as const;

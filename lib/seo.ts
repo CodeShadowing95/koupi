@@ -31,7 +31,7 @@ export function robotsRules(indexable: boolean, base: string): MetadataRoute.Rob
 const STATIC_PATHS = [
   // /categories, /codes et /creators redirigent vers la page principale : seule la page d'arrivée est listée.
   routes.home, routes.about, routes.submit(), routes.feedback,
-  routes.transparency, routes.forCreators(), routes.legal, routes.privacy,
+  routes.transparency, routes.forCreators(), routes.forAi, routes.legal, routes.privacy,
 ];
 // /black-friday, /noel et /soldes ne sont listées que pendant leur saison, quand un code actif est à montrer (lib/season-window.ts).
 
