@@ -44,7 +44,7 @@ export const ADMIN_PAGES: CommandItem[] = [
   )),
 ];
 
-const statusLabel: Record<Code['status'], string> = { verified: 'vérifié', to_test: 'à tester', pending: 'en attente', rejected: 'rejeté' };
+const statusLabel: Record<Code['status'], string> = { verified: 'source vérifiée', to_test: 'à tester', pending: 'en attente', rejected: 'rejeté' };
 const q = (value: string) => encodeURIComponent(value);
 
 export function buildCommandIndex(input: {

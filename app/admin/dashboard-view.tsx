@@ -16,7 +16,7 @@ import { parisDate } from '@/lib/paris-date';
 
 
 const actionLabel: Record<string, string> = { approved: 'validée', rejected: 'refusée', duplicate: 'marquée en doublon', new: 'remise à traiter' };
-const codeActionLabel: Record<string, string> = { create: 'ajouté', edit: 'modifié', verify: 'vérifié : il marche', reject: 'rejeté : il ne marche pas', to_test: 'publié à tester', pending: 'mis en attente', archive: 'archivé', restore: 'restauré' };
+const codeActionLabel: Record<string, string> = { create: 'ajouté', edit: 'modifié', verify: 'source vérifiée', reject: 'rejeté : il ne marche pas', to_test: 'publié à tester', pending: 'mis en attente', archive: 'archivé', restore: 'restauré' };
 const dotStatus: Record<string, string> = { verified: 'approved', to_test: 'new', pending: 'new' };
 
 function useInsights() {

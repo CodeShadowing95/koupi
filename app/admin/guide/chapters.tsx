@@ -602,7 +602,7 @@ function Categories() {
     </Section>
     <Section id="univers" title="Les univers">
       <p>Au-dessus des familles, il y a l’<b>univers</b>. Merkod promet des codes pour les <b>outils en ligne</b> ; les autres marques que l’IA trouve dans les vidéos (vêtements, cosmétiques, compléments, matériel…) sont gardées dans leur univers : <b>Beauté et soins</b>, <b>Mode</b>, <b>High-tech et maison</b> ou <b>Autres</b>. Une famille appartient à un univers, et ses catégories et ses outils suivent.</p>
-      <p>Un univers <b>caché</b> reste entier dans l’admin (codes, vérifications, créateurs), mais le site ne montre ni ses marques, ni ses codes, ni ses catégories, et le sitemap les oublie. Tu l’allumes dans <Link href="/admin/administration">Administration</Link>, le jour où il a assez de codes vérifiés. Le filtre <b>Tous les univers</b> n’en montre qu’un, et une catégorie d’un univers caché porte la mention « caché ».</p>
+      <p>Un univers <b>caché</b> reste entier dans l’admin (codes, vérifications, créateurs), mais le site ne montre ni ses marques, ni ses codes, ni ses catégories, et le sitemap les oublie. Tu l’allumes dans <Link href="/admin/administration">Administration</Link>, le jour où il a assez de codes à source vérifiée. Le filtre <b>Tous les univers</b> n’en montre qu’un, et une catégorie d’un univers caché porte la mention « caché ».</p>
       <p><b>✦ Ranger par univers</b>, en haut de la page, fait lire par l’IA le nom, le site et la catégorie de chaque marque des outils en ligne, par lots de 60. Elle liste celles qui vendent autre chose, groupées par univers proposé. Change l’univers d’une ligne, ou choisis <b>Garder dans Outils en ligne</b>, puis <b>Ranger</b> : les marques retenues partent dans la catégorie d’accueil de leur univers. Rien ne bouge avant ce clic, et le journal de l’Administration note le rangement.</p>
       <Callout tone="why">La lecture coûte quelques centimes pour tout le catalogue, comptés dans le plafond du mois. En cas de doute, l’IA garde la marque dans les outils en ligne : relis surtout la catégorie fourre-tout « Boutiques en ligne ».</Callout>
     </Section>
@@ -740,7 +740,7 @@ function Indicateurs() {
         { term: 'Copiés', meaning: 'Les copies des visiteurs sur tous les codes venus de cette source, même plus anciens.' },
       ]} />
       <p>Une source qui trouve beaucoup mais publie peu te fait trier pour rien : resserre ses réglages. Celle qui fait le plus copier est à garder en marche en priorité. En dessous, <b>Copies par outil</b> et <b>Copies par catégorie</b> montrent ce que les visiteurs veulent vraiment.</p>
-      <Callout tone="tip">Un outil en haut des copies doit toujours avoir un code vérifié : c’est là qu’un code mort déçoit le plus de monde.</Callout>
+      <Callout tone="tip">Un outil en haut des copies doit toujours avoir un code à source vérifiée : c’est là qu’un code mort déçoit le plus de monde.</Callout>
     </Section>
     <Section id="audience" title="L’audience">
       <p>Les statistiques d’audience (codes copiés, liens ouverts, recherches sans résultat) sont comptées <b>sans pistage</b> : de simples compteurs anonymes, aucun cookie publicitaire. C’est une promesse du site.</p>

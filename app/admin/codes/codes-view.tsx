@@ -114,7 +114,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
         <div className="adm-tabs" role="group" aria-label="Statut">
           {filters.map(filter => <button key={filter.value} type="button" className="adm-tab" aria-pressed={status === filter.value} onClick={() => setStatus(filter.value)}>{filter.label} {(filter.value === 'to_test' || filter.value === 'retest' || filter.value === 'expiring') && countOf(filter.value) > 0 && status !== filter.value ? <span className="adm-count-badge">{countOf(filter.value)}</span> : <span className="adm-tab-n">{countOf(filter.value)}</span>}</button>)}
         </div>
-        {status === 'retest' && <p className="adm-hint">Codes vérifiés il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
+        {status === 'retest' && <p className="adm-hint">Codes à source vérifiée il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
         {status === 'expiring' && <p className="adm-hint">Codes dont la date de fin tombe dans les {ADMIN_EXPIRY_DAYS} prochains jours. Cherche chez le créateur s’il a donné un nouveau code, pour le remplacer à temps.</p>}
         {status === 'expired' && <p className="adm-hint">Codes dont la date de fin est passée. Les visiteurs voient « Date de fin passée » : rejette-les, ou corrige la date si le créateur l’a prolongé.</p>}
         <div className="adm-toolbar">

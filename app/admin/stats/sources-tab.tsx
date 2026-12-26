@@ -48,7 +48,7 @@ export function SourcesTab({ stats }: { stats: SourceStats }) {
         <ChartCard id="copies-tools" title="Copies par outil" sub={stats.tools.length ? `Les ${stats.tools.length} outils les plus copiés` : undefined}
           table={{ head: ['Outil', 'Copies'], rows: stats.tools.map(item => [item.name, item.copies]) }}
           learn={topTool
-            ? <>« <Link href={`/admin/codes?q=${encodeURIComponent(topTool.name)}`}>{topTool.name}</Link> » fait {toolShare} % des copies. Garde toujours un code vérifié pour les outils du haut : c’est là qu’un code mort déçoit le plus de monde.</>
+            ? <>« <Link href={`/admin/codes?q=${encodeURIComponent(topTool.name)}`}>{topTool.name}</Link> » fait {toolShare} % des copies. Garde toujours un code à source vérifiée pour les outils du haut : c’est là qu’un code mort déçoit le plus de monde.</>
             : 'Aucune copie sur la période : les chiffres viendront avec les premiers visiteurs.'}>
           {stats.tools.length ? (
             <BarChart className="adm-chart adm-chart-tall" horizontal labels={stats.tools.map(item => item.name)}
