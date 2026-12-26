@@ -22,7 +22,7 @@ import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
 // (bruit de déchirure), copie le code et ouvre le lien du créateur.
 // « Ça a marché ? » se vote avec les pouces à droite du nom de l'outil : 👍 avec le nombre de votes positifs, 👎 à côté.
 // Le pouce choisi reste coloré ; un vote tout juste donné ajoute +1 au compteur.
-// La confiance tient dans une pastille posée sur le logo (coche verte « Vérifié », coche dorée
+// La confiance tient dans une pastille posée sur le logo (coche verte « Source vérifiée », coche dorée
 // « Testé au paiement », sablier « À tester », point d'exclamation « Peut-être expiré ») ; à la place de l'ancien
 // badge, le logo de la plateforme d'où vient le code (YouTube, Instagram, TikTok, podcast…).
 

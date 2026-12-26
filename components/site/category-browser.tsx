@@ -14,7 +14,7 @@ import { ToolCard } from './tool-card';
 const PAGE = 6;
 const STATUSES: { value: CodeStatusFilter; label: string }[] = [
   { value: 'all', label: 'Tous' },
-  { value: 'verified', label: 'Vérifiés' },
+  { value: 'verified', label: 'Source vérifiée' },
   { value: 'to_test', label: 'À tester' },
 ];
 const SORTS: { value: CodeSort; label: string }[] = [

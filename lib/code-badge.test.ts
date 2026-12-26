@@ -7,9 +7,9 @@ describe('codeBadge', () => {
   it('montre le test au paiement en priorité, avec sa date', () => {
     expect(codeBadge({ status: 'verified', lastTestedAt: at, paymentTestedAt: at })).toMatchObject({ tone: 'ok', label: 'Testé au paiement le 2 nov. 2026' });
   });
-  it('montre « Vérifié » quand la source est vérifiée, datée quand on connaît la date', () => {
-    expect(codeBadge({ status: 'verified', lastTestedAt: at, paymentTestedAt: null }).label).toBe('Vérifié le 2 nov. 2026');
-    expect(codeBadge({ status: 'verified', lastTestedAt: null, paymentTestedAt: null }).label).toBe('Vérifié');
+  it('montre « Source vérifiée » quand la source est vérifiée, datée quand on connaît la date', () => {
+    expect(codeBadge({ status: 'verified', lastTestedAt: at, paymentTestedAt: null }).label).toBe('Source vérifiée le 2 nov. 2026');
+    expect(codeBadge({ status: 'verified', lastTestedAt: null, paymentTestedAt: null }).label).toBe('Source vérifiée');
   });
   it('peut se passer de la date dans les listes', () => {
     expect(codeBadge({ status: 'verified', lastTestedAt: at, paymentTestedAt: at }, { withDate: false }).label).toBe('Testé au paiement');

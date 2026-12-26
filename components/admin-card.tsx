@@ -6,7 +6,7 @@ import { showCopyText } from '@/components/admin-ask';
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'muted';
 
-/** Point de couleur suivi d'un mot court (Vérifié, À tester…). Remplace le badge dans les cartes. */
+/** Point de couleur suivi d'un mot court (Source vérifiée, À tester…). Remplace le badge dans les cartes. */
 export function StatusDot({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`adm-status is-${tone}`}>{children}</span>;
 }

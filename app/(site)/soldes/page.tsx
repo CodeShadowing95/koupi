@@ -6,15 +6,18 @@ import { salesYear, winterSalesEnd, winterSalesStart } from '@/lib/sales';
 import { PageHead } from '@/components/site/page-head';
 import { SeasonCodes } from '@/components/site/season-codes';
 import { daysUntil } from '@/lib/season-banner';
+import { hasActiveCode, seasonRobots } from '@/lib/season-window';
 import { VoteInvite } from '@/components/site/vote-invite';
 
 // Page saisonnière à adresse fixe, comme /black-friday et /noel : elle passe toute seule aux soldes suivants
 // le lendemain de leur dernier jour.
 export async function generateMetadata(): Promise<Metadata> {
   const year = salesYear(new Date());
+  const { codes } = await getCatalog();
+  const robots = seasonRobots('soldes', new Date(), hasActiveCode(codes));
   const title = `Codes promo soldes d’hiver ${year} : les codes des créateurs · Merkod`;
   const description = `Pendant les soldes d’hiver ${year}, le meilleur code promo de créateur pour chaque outil en ligne : VPN, hébergement, IA, montage… Chaque code est vérifié et relié à la vidéo d’où il vient.`;
-  return { title, description, alternates: { canonical: routes.sales }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: routes.sales }, openGraph: { title, description }, ...(robots ? { robots } : {}) };
 }
 
 /** « mardi 2 février » : la fin des soldes, sans l'année déjà dite. */

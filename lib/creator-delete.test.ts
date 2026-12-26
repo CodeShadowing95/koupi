@@ -44,6 +44,7 @@ describe('suppression d’un créateur', () => {
     await db.update(schema.submissions).set({ createdCodeId: code.id });
     await db.insert(schema.codes).values({ toolId, creatorId: other, code: 'ZOE10', discount: '-10 %', sourceUrl: 'https://youtube.com/watch?v=z' });
     await db.insert(schema.codeLogs).values({ codeId: code.id, action: 'create', nextStatus: 'pending' });
+    await db.insert(schema.codeReports).values({ codeId: code.id, reason: 'expired', ipHash: 'h' });
     await db.insert(schema.verificationChecks).values([{ codeId: code.id, score: 80 }, { submissionId: submission.id, score: 70 }]);
     await db.insert(schema.toolSuggestions).values({ name: 'Gradium', code: 'ANA', discount: '-10 %', sourceUrl: 'https://youtube.com/watch?v=a', creatorId: ana });
     await db.insert(schema.watchedSources).values({ platform: 'youtube', externalId: 'UCana', title: 'Ana Tech', creatorId: ana });
@@ -63,7 +64,7 @@ describe('suppression d’un créateur', () => {
     expect((await db.select().from(schema.creators)).map(row => row.slug)).toEqual(['zoe']);
     expect((await db.select().from(schema.codes)).map(row => row.code)).toEqual(['ZOE10']);
     expect(await db.select().from(schema.tools)).toHaveLength(1);
-    for (const table of [schema.codeLogs, schema.verificationChecks, schema.submissions, schema.toolSuggestions, schema.watchedSources,
+    for (const table of [schema.codeLogs, schema.codeReports, schema.verificationChecks, schema.submissions, schema.toolSuggestions, schema.watchedSources,
       schema.storedImages, schema.creatorAccounts, schema.creatorUsers, schema.creatorSignInTokens]) {
       expect(await db.select().from(table)).toHaveLength(0);
     }

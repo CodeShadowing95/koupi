@@ -21,7 +21,7 @@ export type EditorTarget =
 const NEW_TOOL = '__new__';
 const statusOptions: { value: CodeStatus; label: string; hint: string }[] = [
   { value: 'to_test', label: 'À tester', hint: 'visible sur le site, pas encore essayé' },
-  { value: 'verified', label: 'Vérifié', hint: 'tu l’as essayé, il marche' },
+  { value: 'verified', label: 'Source vérifiée', hint: 'la source est vérifiée : le code vient bien du créateur' },
   { value: 'pending', label: 'En attente', hint: 'masqué, à compléter' },
   { value: 'rejected', label: 'Rejeté', hint: 'masqué, ne marche pas' },
 ];

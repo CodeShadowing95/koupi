@@ -1,4 +1,4 @@
-// Langage de confiance du site public, le même partout : une pastille (coche verte « Vérifié », coche dorée
+// Langage de confiance du site public, le même partout : une pastille (coche verte « Source vérifiée », coche dorée
 // « Testé au paiement », sablier « À tester », point d'exclamation « Peut-être expiré ») suivie d'un mot court.
 // Sur un logo, la pastille seule (k-codeseal) ; ailleurs, la pastille et le mot (TrustPill).
 import type { CodeBadge } from '@/lib/code-badge';

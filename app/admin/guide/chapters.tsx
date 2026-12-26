@@ -88,7 +88,7 @@ function SeReperer() {
     <Section id="listes" title="Les listes : onglets, recherche, tri">
       <p>Toutes les pages de liste (codes, propositions, outils…) marchent de la même façon. Une fois que tu en connais une, tu les connais toutes.</p>
       <Demo caption="Les onglets filtrent par statut. Le nombre à côté dit combien il y en a.">
-        <div className="gd-tabs"><span className="adm-tab" aria-pressed="true">Tous <span className="adm-tab-n">128</span></span><span className="adm-tab">À tester <span className="adm-count-badge">6</span></span><span className="adm-tab">Vérifiés <span className="adm-tab-n">84</span></span></div>
+        <div className="gd-tabs"><span className="adm-tab" aria-pressed="true">Tous <span className="adm-tab-n">128</span></span><span className="adm-tab">À tester <span className="adm-count-badge">6</span></span><span className="adm-tab">Source vérifiée <span className="adm-tab-n">84</span></span></div>
       </Demo>
       <Steps>
         <Step title="Choisis un onglet">Il limite la liste à un statut : « À tester », « Archivés »…</Step>
@@ -138,22 +138,22 @@ function VieDunCode() {
       <div className="adm-steps">
         <div className="adm-step"><b>En attente</b><span>Privé. Il manque une info ou la source n’est pas encore vérifiée.</span></div>
         <div className="adm-step-arrow" aria-hidden="true">→</div>
-        <div className="adm-step" data-tone="warn"><b>À tester</b><span>Visible, avec la mention « à tester ». La source est bonne, personne ne l’a encore essayé.</span></div>
+        <div className="adm-step" data-tone="warn"><b>À tester</b><span>Visible, avec la mention « à tester ». La source n’est pas encore marquée vérifiée.</span></div>
         <div className="adm-step-arrow" aria-hidden="true">→</div>
-        <div className="adm-step" data-tone="ok"><b>Vérifié</b><span>Visible. Tu l’as essayé toi-même et il marche. C’est la promesse Merkod.</span></div>
+        <div className="adm-step" data-tone="ok"><b>Source vérifiée</b><span>Visible. La source est vérifiée : le code vient bien du créateur. Pour dire qu’il marche, utilise « Testé au paiement ».</span></div>
       </div>
       <p>À tout moment, un code peut passer en <b>Rejeté</b> : il disparaît du site.</p>
       <Demo caption="Dans les listes, le statut est un point de couleur suivi d’un mot.">
-        <div className="gd-row"><StatusDot tone="muted">En attente</StatusDot><StatusDot tone="warn">À tester</StatusDot><StatusDot tone="ok">Vérifié</StatusDot><StatusDot tone="bad">Rejeté</StatusDot></div>
+        <div className="gd-row"><StatusDot tone="muted">En attente</StatusDot><StatusDot tone="warn">À tester</StatusDot><StatusDot tone="ok">Source vérifiée</StatusDot><StatusDot tone="bad">Rejeté</StatusDot></div>
       </Demo>
     </Section>
     <Section id="visible" title="Ce que voit un visiteur">
       <Legend rows={[
-        { term: <StatusDot tone="ok">Vérifié</StatusDot>, meaning: 'Affiché en premier, avec le badge vérifié.' },
+        { term: <StatusDot tone="ok">Source vérifiée</StatusDot>, meaning: 'Affiché en premier, avec le badge « Source vérifiée » et sa date.' },
         { term: <StatusDot tone="warn">À tester</StatusDot>, meaning: 'Affiché, avec la mention « à tester ». Les visiteurs peuvent voter « ça marche » ou « ça ne marche pas ».' },
         { term: <><StatusDot tone="muted">En attente</StatusDot> <StatusDot tone="bad">Rejeté</StatusDot></>, meaning: 'Invisibles. Seul l’admin les voit.' },
       ]} />
-      <Callout tone="why">Un outil n’apparaît sur le site que s’il a au moins un code <b>vérifié</b> ou <b>à tester</b>. Sans code visible, sa page n’existe pas pour les visiteurs.</Callout>
+      <Callout tone="why">Un outil n’apparaît sur le site que s’il a au moins un code à <b>source vérifiée</b> ou <b>à tester</b>. Sans code visible, sa page n’existe pas pour les visiteurs.</Callout>
     </Section>
     <Section id="rejeter" title="Quand rejeter">
       <p>Rejeter n’est pas un échec : c’est ce qui rend le catalogue fiable. Rejette quand :</p>
@@ -192,7 +192,7 @@ function Propositions() {
         { term: 'Refuser', meaning: 'Pas de source, code inventé, offre officielle de la marque, spam. Une fenêtre te propose d’écrire une courte note de refus (facultative) : elle reste dans l’historique. Annuler ne refuse pas la proposition.' },
       ]} />
       <Callout tone="tip" title="Quel statut choisir en validant ?">
-        Si tu as vu le code dans la source mais pas essayé : <b>À tester</b>. Si tu l’as essayé et qu’il marche : <b>Vérifié</b>. S’il manque une info : <b>En attente</b>, il restera caché.
+        Si tu n’as pas encore contrôlé que la source est bien celle du créateur : <b>À tester</b>. Si la source est vérifiée (le code vient bien du créateur) : <b>Source vérifiée</b>. L’essai au paiement est une action à part, « Testé au paiement ». S’il manque une info : <b>En attente</b>, il restera caché.
       </Callout>
     </Section>
     <Section id="outil-inconnu" title="Si l’outil n’existe pas encore">
@@ -221,7 +221,7 @@ function Codes() {
       <p>C’est tout le catalogue, quel que soit le statut. Les onglets les plus utiles au quotidien :</p>
       <Legend rows={[
         { term: 'À tester', meaning: 'Codes visibles que personne n’a encore essayés. Ta file de travail principale.' },
-        { term: 'À retester', meaning: `Codes vérifiés il y a plus de ${RETEST_DAYS} jours, ou jamais testés depuis l’import. Les offres expirent : on les réessaie.` },
+        { term: 'À retester', meaning: `Codes à source vérifiée depuis plus de ${RETEST_DAYS} jours, ou jamais testés depuis l’import. Les offres expirent : on les réessaie.` },
         { term: 'En attente', meaning: 'Codes cachés à compléter.' },
         { term: 'Expire bientôt', meaning: `Codes dont la date de fin tombe dans les ${ADMIN_EXPIRY_DAYS} jours. Cherche s’il y a un nouveau code pour le remplacer à temps.` },
         { term: 'Expirés', meaning: 'La date de fin est passée : rejette le code, ou corrige la date si l’offre a été prolongée.' },
@@ -302,11 +302,11 @@ function Verifications() {
     </Section>
     <Section id="decider" title="Tes trois décisions">
       <Legend rows={[
-        { term: <Fake tone="pri">✓ Valider</Fake>, meaning: <>La <b>source est vérifiée</b> : le code est bien donné par ce créateur. Le code passe en « Vérifié ».</> },
-        { term: <Fake tone="ok">Testé au paiement</Fake>, meaning: <>Tu as en plus essayé le code jusqu’à la page de paiement et la réduction s’applique. Le code est vérifié et garde la date de ce test.</> },
+        { term: <Fake tone="pri">✓ Valider</Fake>, meaning: <>La <b>source est vérifiée</b> : le code est bien donné par ce créateur. Le code passe en « Source vérifiée ».</> },
+        { term: <Fake tone="ok">Testé au paiement</Fake>, meaning: <>Tu as en plus essayé le code jusqu’à la page de paiement et la réduction s’applique. La source reste vérifiée et le code garde la date de ce test.</> },
         { term: <Fake tone="no">✗ Rejeter</Fake>, meaning: 'Le code est faux, mort ou ne vient pas du créateur. Il quitte le site.' },
       ]} />
-      <Callout tone="why">« Vérifié » (la source est vérifiée) prouve que le code existe vraiment. « Testé au paiement » prouve qu’il marche aujourd’hui. Les deux rassurent le visiteur, mais pas de la même façon.</Callout>
+      <Callout tone="why">« Source vérifiée » prouve que le code existe vraiment. « Testé au paiement » prouve qu’il marche aujourd’hui. Les deux rassurent le visiteur, mais pas de la même façon.</Callout>
     </Section>
     <Section id="corriger" title="Corriger un code mal repéré">
       <p>Le repérage automatique peut prendre le mauvais mot : dans « Code promo LWS : CQ410 », le vrai code est CQ410. Quand l’IA lit un autre code que celui du dossier, la carte le dit (« L’IA lit plutôt CQ410 ») avec un bouton <b>utiliser</b>.</p>
@@ -328,13 +328,13 @@ function Verifications() {
       ]} />
     </Section>
     <Section id="retests" title="Les retests de nuit">
-      <p>Chaque nuit, Merkod relit la source des codes <b>vérifiés depuis plus de {RETEST_DAYS} jours</b>, jusqu’à 40 par nuit, les plus anciens d’abord. Il ne change rien tout seul.</p>
+      <p>Chaque nuit, Merkod relit la source des codes <b>à source vérifiée depuis plus de {RETEST_DAYS} jours</b>, jusqu’à 40 par nuit, les plus anciens d’abord. Il ne change rien tout seul.</p>
       <p>Si la nouvelle analyse n’est plus claire (vidéo supprimée, code disparu de la description), le code arrive dans l’onglet <b>Retests</b>. Tu l’ouvres, puis :</p>
       <Legend rows={[
         { term: <Fake tone="pri">✓ Valider</Fake>, meaning: 'Le code est toujours bon : la date du test est remise à aujourd’hui et il quitte la liste.' },
         { term: <Fake tone="no">✗ Rejeter</Fake>, meaning: 'Le code est mort : il quitte le site.' },
       ]} />
-      <p>Un code vérifié dont la <b>date de fin est passée</b> arrive aussi dans cet onglet, et le site ne le présente plus comme vérifié (« Peut-être expiré »). S’il marche encore, « Valider » le confirme et retire la date passée.</p>
+      <p>Un code à source vérifiée dont la <b>date de fin est passée</b> arrive aussi dans cet onglet, et le site ne le présente plus comme tel (« Peut-être expiré »). S’il marche encore, « Valider » le confirme et retire la date passée.</p>
       <Callout tone="tip">Le bouton <b>Lancer les retests maintenant</b> fait le même travail tout de suite, sans attendre la nuit.</Callout>
     </Section>
     <Section id="ia" title="L’IA, son coût et ses limites">
@@ -377,11 +377,11 @@ function Podcasts() {
         { term: <StatusDot tone="muted">En pause</StatusDot>, meaning: 'Le podcast reste dans la liste mais n’est plus lu. Pratique pour un podcast qui ne donne plus de codes, sans le perdre.' },
       ]} />
       <p><b>Dernière lecture</b> dit quand ses épisodes ont été lus pour la dernière fois, et <b>Codes trouvés</b> combien de codes viennent de ses épisodes (un clic les ouvre dans Codes). <b>Ne plus suivre</b> le retire de la liste : son créateur, son compte et ses codes restent.</p>
-      <p>Un clic sur un podcast ouvre son <b>détail</b> à droite, avec ses <b>derniers épisodes</b> : la date, un lien vers l’épisode, s’il a été <b>Lu</b> par Merkod, et les codes trouvés dans ses notes avec leur état (En attente, Vérifié…) ou l’outil à ajouter. Tu vois ainsi ce que Merkod a lu, et pas seulement le résultat. Un épisode trop ancien au moment du suivi, ou sorti depuis la dernière lecture, reste « Pas lu ».</p>
+      <p>Un clic sur un podcast ouvre son <b>détail</b> à droite, avec ses <b>derniers épisodes</b> : la date, un lien vers l’épisode, s’il a été <b>Lu</b> par Merkod, et les codes trouvés dans ses notes avec leur état (En attente, Source vérifiée…) ou l’outil à ajouter. Tu vois ainsi ce que Merkod a lu, et pas seulement le résultat. Un épisode trop ancien au moment du suivi, ou sorti depuis la dernière lecture, reste « Pas lu ».</p>
       <p>Comme les autres listes, l’onglet Suivis se filtre (Tous, Lus chaque nuit, En pause, Jamais lus, Avec codes trouvés, Rien depuis 90 jours), se cherche par nom de podcast ou de créateur, se trie, s’affiche en cartes ou en tableau et se lit page par page.</p>
     </Section>
     <Section id="rendement" title="Le rendement de chaque podcast">
-      <p>Tous les podcasts ne se valent pas. Pour chacun, Merkod donne les codes <b>trouvés</b> dans ses épisodes, combien sont <b>publiés</b> sur le site (vérifiés ou à tester), combien de fois les visiteurs les ont <b>copiés ce mois-ci</b>, et la date de son <b>dernier code</b>.</p>
+      <p>Tous les podcasts ne se valent pas. Pour chacun, Merkod donne les codes <b>trouvés</b> dans ses épisodes, combien sont <b>publiés</b> sur le site (à source vérifiée ou à tester), combien de fois les visiteurs les ont <b>copiés ce mois-ci</b>, et la date de son <b>dernier code</b>.</p>
       <p>La liste s’ouvre rangée par <b>rendement</b> : d’abord les podcasts dont les codes sont le plus copiés, puis ceux qui ont le plus de codes publiés, puis le plus de codes trouvés. En tableau, les colonnes Copies du mois et Dernier code se trient aussi ; la colonne État donne aussi la date de dernière lecture.</p>
       <Callout tone="tip">L’onglet <b>Rien depuis 90 jours</b> liste les podcasts suivis depuis plus de 90 jours qui n’ont donné aucun code depuis 90 jours. Le bouton <b>Mettre en pause les actifs</b> les arrête d’un coup : ils ne sont plus lus la nuit, mais gardent leurs codes et leur historique. Tu peux les reprendre un par un.</Callout>
     </Section>
@@ -416,7 +416,7 @@ function Outils() {
   return <>
     <Section id="quoi" title="Ce qu’est un outil">
       <p>Un outil est un produit en ligne pour lequel on collecte des codes : NordVPN, Qonto, Notion… Chaque outil a une catégorie, un site officiel, une description facultative et une <b>priorité</b>.</p>
-      <Callout tone="why">Un outil apparaît sur le site dès qu’il a un code vérifié ou à tester. L’onglet <b>Sans code visible</b> liste les outils suivis mais encore invisibles : c’est ta liste de chasse.</Callout>
+      <Callout tone="why">Un outil apparaît sur le site dès qu’il a un code à source vérifiée ou à tester. L’onglet <b>Sans code visible</b> liste les outils suivis mais encore invisibles : c’est ta liste de chasse.</Callout>
       <p>Dans la liste, <b>Créateurs</b> compte les créateurs différents qui donnent un code pour l’outil, et <b>Copies</b> les copies de ses codes depuis le 1er du mois. Un outil très copié avec un seul créateur mérite qu’on lui cherche d’autres codes.</p>
     </Section>
     <Section id="ajouter" title="Ajouter un outil">
@@ -602,7 +602,7 @@ function Categories() {
     </Section>
     <Section id="univers" title="Les univers">
       <p>Au-dessus des familles, il y a l’<b>univers</b>. Merkod promet des codes pour les <b>outils en ligne</b> ; les autres marques que l’IA trouve dans les vidéos (vêtements, cosmétiques, compléments, matériel…) sont gardées dans leur univers : <b>Beauté et soins</b>, <b>Mode</b>, <b>High-tech et maison</b> ou <b>Autres</b>. Une famille appartient à un univers, et ses catégories et ses outils suivent.</p>
-      <p>Un univers <b>caché</b> reste entier dans l’admin (codes, vérifications, créateurs), mais le site ne montre ni ses marques, ni ses codes, ni ses catégories, et le sitemap les oublie. Tu l’allumes dans <Link href="/admin/administration">Administration</Link>, le jour où il a assez de codes vérifiés. Le filtre <b>Tous les univers</b> n’en montre qu’un, et une catégorie d’un univers caché porte la mention « caché ».</p>
+      <p>Un univers <b>caché</b> reste entier dans l’admin (codes, vérifications, créateurs), mais le site ne montre ni ses marques, ni ses codes, ni ses catégories, et le sitemap les oublie. Tu l’allumes dans <Link href="/admin/administration">Administration</Link>, le jour où il a assez de codes à source vérifiée. Le filtre <b>Tous les univers</b> n’en montre qu’un, et une catégorie d’un univers caché porte la mention « caché ».</p>
       <p><b>✦ Ranger par univers</b>, en haut de la page, fait lire par l’IA le nom, le site et la catégorie de chaque marque des outils en ligne, par lots de 60. Elle liste celles qui vendent autre chose, groupées par univers proposé. Change l’univers d’une ligne, ou choisis <b>Garder dans Outils en ligne</b>, puis <b>Ranger</b> : les marques retenues partent dans la catégorie d’accueil de leur univers. Rien ne bouge avant ce clic, et le journal de l’Administration note le rangement.</p>
       <Callout tone="why">La lecture coûte quelques centimes pour tout le catalogue, comptés dans le plafond du mois. En cas de doute, l’IA garde la marque dans les outils en ligne : relis surtout la catégorie fourre-tout « Boutiques en ligne ».</Callout>
     </Section>
@@ -679,8 +679,8 @@ function Indicateurs() {
           <p className="gd-small">Un visiteur cherche un outil précis : sans code, il repart. <b>Bon niveau</b> : {TARGETS.coverage} % au lancement, 80 % ensuite. <b>Pour le faire monter</b> : traite les codes en attente, puis cherche des codes pour les outils P1 sans code.</p>
         </article>
         <article className="adm-panel">
-          <h3 className="gd-h3">Codes vérifiés</h3>
-          <span className="adm-formula">codes vérifiés ÷ codes visibles</span>
+          <h3 className="gd-h3">Sources vérifiées</h3>
+          <span className="adm-formula">codes à source vérifiée ÷ codes visibles</span>
           <p className="gd-small">La confiance, ce qui distingue Merkod. <b>Bon niveau</b> : plus de {TARGETS.verified} %. <b>Pour le faire monter</b> : 10 minutes de tests par jour dans l’onglet « À tester ».</p>
         </article>
         <article className="adm-panel">
@@ -736,11 +736,11 @@ function Indicateurs() {
       <p>Dans <b>Sources et outils</b>, chaque source a trois barres sur les 30 derniers jours :</p>
       <Legend rows={[
         { term: 'Trouvés', meaning: 'Les codes que la source a ajoutés en base, quel que soit leur statut.' },
-        { term: 'Publiés', meaning: 'Parmi eux, ceux que tu as rendus visibles (vérifiés ou à tester).' },
+        { term: 'Publiés', meaning: 'Parmi eux, ceux que tu as rendus visibles (à source vérifiée ou à tester).' },
         { term: 'Copiés', meaning: 'Les copies des visiteurs sur tous les codes venus de cette source, même plus anciens.' },
       ]} />
       <p>Une source qui trouve beaucoup mais publie peu te fait trier pour rien : resserre ses réglages. Celle qui fait le plus copier est à garder en marche en priorité. En dessous, <b>Copies par outil</b> et <b>Copies par catégorie</b> montrent ce que les visiteurs veulent vraiment.</p>
-      <Callout tone="tip">Un outil en haut des copies doit toujours avoir un code vérifié : c’est là qu’un code mort déçoit le plus de monde.</Callout>
+      <Callout tone="tip">Un outil en haut des copies doit toujours avoir un code à source vérifiée : c’est là qu’un code mort déçoit le plus de monde.</Callout>
     </Section>
     <Section id="audience" title="L’audience">
       <p>Les statistiques d’audience (codes copiés, liens ouverts, recherches sans résultat) sont comptées <b>sans pistage</b> : de simples compteurs anonymes, aucun cookie publicitaire. C’est une promesse du site.</p>
@@ -798,7 +798,7 @@ function Administration() {
     <Section id="univers-site" title="Montrer ou cacher un univers">
       <p>Le tableau <b>Univers</b> liste les univers, leurs familles et leurs marques suivies. <b>Outils en ligne</b> est toujours visible : c’est la promesse du site. Les autres sont <b>cachés</b> au départ.</p>
       <p>Allumer un univers montre ses marques qui ont un code visible partout : Explorer, recherche, pages créateur, catégories et sitemap. L’éteindre les retire du site en quelques secondes, sans rien effacer. Sous le tableau, <b>Univers de chaque famille</b> change l’univers d’une famille entière.</p>
-      <Callout tone="tip">Attends qu’un univers ait une trentaine de codes vérifiés avant de l’allumer : un rayon presque vide déçoit plus qu’il n’attire.</Callout>
+      <Callout tone="tip">Attends qu’un univers ait une trentaine de codes à source vérifiée avant de l’allumer : un rayon presque vide déçoit plus qu’il n’attire.</Callout>
     </Section>
     <Section id="pages" title="Couper une page">
       <p>Chaque page publique a son interrupteur. Une page coupée répond « page introuvable » (erreur 404), elle et tout ce qui est en dessous : couper « Pages de catégorie » coupe chaque page de catégorie (les pastilles de la page principale restent). La page principale (la page Explorer, à l’adresse /) ne se coupe pas ; la « Présentation » (/about, l’ancienne page d’accueil), elle, peut être coupée. Elle disparaît en même temps du menu, du pied de page et de la recherche ; ailleurs, ses liens deviennent du texte simple et ses boutons disparaissent.</p>
