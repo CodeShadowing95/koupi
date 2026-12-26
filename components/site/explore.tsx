@@ -14,6 +14,7 @@ import {
   categoryChips, closeIntro, DEFAULT_EXPLORE, exploreCodes, exploreTitle, exploreToParams, readIntroClosed,
   type ExploreState,
 } from '@/lib/explore';
+import { applyConditionFilters, conditionFilterOptions, conditionFiltersToParams, effectiveConditionFilters, NO_CONDITION_FILTERS, type ConditionFilters } from '@/lib/explore-conditions';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
 import { CodeViewToggles, codeGridClass, useCodeViews } from '@/components/site/code-view-toggles';
 import { SeasonBanner } from '@/components/site/season-banner';
@@ -27,12 +28,15 @@ type Props = {
   families: Family[];
   categories: Pick<Category, 'slug' | 'name' | 'family'>[];
   initial: ExploreState;
+  /** Filtres « Nouveaux clients » et « Pays » lus dans l'adresse. */
+  initialConditions?: ConditionFilters;
   now: number;
   logoDev?: boolean;
 };
 
-export function Explore({ codes, tools, families, categories, initial, now, logoDev = false }: Props) {
+export function Explore({ codes, tools, families, categories, initial, initialConditions = NO_CONDITION_FILTERS, now, logoDev = false }: Props) {
   const [state, setState] = useState<ExploreState>(initial);
+  const [conditions, setConditions] = useState<ConditionFilters>(initialConditions);
   const [query, setQuery] = useState(initial.query);
   const [limit, setLimit] = useState(PAGE);
   const [intro, setIntro] = useState(false);
@@ -50,9 +54,12 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
     const familyOf = new Map(tools.map(tool => [tool.slug, tool.family]));
     return bannerPicks(codes.map(code => ({ ...code, family: familyOf.get(code.toolSlug) })), 4);
   }, [season, codes, tools]);
-  const results = useMemo(() => exploreCodes(codes, tools, state, now), [codes, tools, state, now]);
+  // Filtres de conditions : proposés seulement s'ils réduisent vraiment la liste (au moins 10 codes portent l'information).
+  const filterOptions = useMemo(() => conditionFilterOptions(codes), [codes]);
+  const activeConditions = useMemo(() => effectiveConditionFilters(conditions, filterOptions), [conditions, filterOptions]);
+  const results = useMemo(() => applyConditionFilters(exploreCodes(codes, tools, state, now), activeConditions), [codes, tools, state, activeConditions, now]);
   const visible = results.slice(0, limit);
-  const chips = useMemo(() => categoryChips(exploreCodes(codes, tools, { ...state, category: '' }, now), tools, categories, state.family), [codes, tools, categories, state, now]);
+  const chips = useMemo(() => categoryChips(applyConditionFilters(exploreCodes(codes, tools, { ...state, category: '' }, now), activeConditions), tools, categories, state.family), [codes, tools, categories, state, activeConditions, now]);
   const familyName = useMemo(() => new Map(families.map(family => [family.slug, family.name])), [families]);
   const creatorName = useMemo(() => new Map(codes.map(code => [code.creatorSlug, code.creator])), [codes]);
   const toolSite = useMemo(() => new Map(tools.map(tool => [tool.slug, tool.website])), [tools]);
@@ -74,10 +81,10 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
 
   // L'adresse suit ce qu'on regarde : un lien partagé rouvre la même vue. Chaque changement repart du haut.
   useEffect(() => {
-    const params = exploreToParams(state).toString();
+    const params = conditionFiltersToParams(activeConditions, exploreToParams(state)).toString();
     window.history.replaceState(null, '', params ? `?${params}` : window.location.pathname);
     setLimit(PAGE);
-  }, [state]);
+  }, [state, activeConditions]);
 
   // Défilement infini : douze coupons de plus quand le bas de la grille approche.
   useEffect(() => {
@@ -97,11 +104,12 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
     mm.add(MOTION_OK, () => {
       gsap.fromTo(items, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
     });
-  }, { scope: feed, dependencies: [state, limit] });
+  }, { scope: feed, dependencies: [state, conditions, limit] });
 
   const go = (next: Partial<ExploreState>) => {
     setQuery(next.query ?? '');
     setState({ ...DEFAULT_EXPLORE, ...next });
+    setConditions(NO_CONDITION_FILTERS);
     feed.current?.scrollIntoView({ block: 'start' });
   };
   const hideIntro = () => { setIntro(false); closeIntro(window.localStorage); };
@@ -114,13 +122,24 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
   return (
     <ExploreShell codes={codes} tools={tools} families={families} now={now} active={active} onGo={go} skipLabel="Aller aux codes" logoDev={logoDev}
       search={{ value: query, onChange: setQuery, onSubmit: () => setState(current => ({ ...DEFAULT_EXPLORE, ...(current.query === query.trim() ? current : {}), query: query.trim() })) }}>
-        {chips.length > 1 && (
+        {(chips.length > 1 || filterOptions.newCustomers !== null || filterOptions.countries.length > 0) && (
           <nav className="k-ex-chips" aria-label="Catégories">
             <button type="button" className="k-ex-chip" aria-pressed={!state.category} onClick={() => setState(current => ({ ...current, category: '' }))}>Tout</button>
             {chips.map(chip => (
               <button key={chip.slug} type="button" className="k-ex-chip" aria-pressed={state.category === chip.name}
                 onClick={() => setState(current => ({ ...current, category: current.category === chip.name ? '' : chip.name }))}>
                 {chip.name}<small>{chip.count}</small>
+              </button>
+            ))}
+            {filterOptions.newCustomers !== null && (
+              <button type="button" className="k-ex-chip" aria-pressed={activeConditions.newCustomers} onClick={() => setConditions(current => ({ ...current, newCustomers: !current.newCustomers }))}>
+                Nouveaux clients<small>{filterOptions.newCustomers}</small>
+              </button>
+            )}
+            {filterOptions.countries.map(country => (
+              <button key={country.code} type="button" className="k-ex-chip" aria-pressed={activeConditions.country === country.code}
+                onClick={() => setConditions(current => ({ ...current, country: current.country === country.code ? '' : country.code }))}>
+                {country.name}<small>{country.count}</small>
               </button>
             ))}
           </nav>

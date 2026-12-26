@@ -17,6 +17,7 @@ import { CodeThumbs } from '@/components/site/code-thumbs';
 import { ReportButton } from '@/components/site/report-button';
 import { CodeMenu } from '@/components/site/code-menu';
 import { CreatorMark } from '@/components/site/creator-mark';
+import { ConditionTags } from '@/components/site/condition-tags';
 import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
 import { feedbackSentence } from '@/lib/recent-feedback';
 
@@ -115,6 +116,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
         <p className="k-pass-offer">
           <span className="k-pass-discount is-detail">{code.discount}</span>
           {code.expiresOn && <small className="k-pass-expiry">{isExpired(code.expiresOn) ? 'Terminé le' : 'Jusqu’au'} {shortDate(code.expiresOn)}</small>}
+          <ConditionTags code={code} />
         </p>
         {feedbackSentence(code.feedback) && <p className="k-pass-feedback">{feedbackSentence(code.feedback)}</p>}
           </>}

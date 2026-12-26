@@ -61,3 +61,108 @@ export function parseCodeConditions(input: unknown): ConditionsResult {
 
   return { ok: true, value };
 }
+
+// ── Lecture, étiquettes du site et notes de modification (lot B2) ──
+
+/** Les conditions d'un code lues en base : un champ absent reste nul (« inconnu »). */
+export function conditionsFromRow(row: { newCustomersOnly?: boolean | null; minPurchase?: string | null; countries?: string[] | null; discountKind?: DiscountKind | null }): CodeConditions {
+  const minPurchase = row.minPurchase?.trim();
+  return {
+    newCustomersOnly: typeof row.newCustomersOnly === 'boolean' ? row.newCustomersOnly : null,
+    minPurchase: minPurchase ? minPurchase : null,
+    countries: Array.isArray(row.countries) && row.countries.length > 0 ? row.countries : null,
+    discountKind: isDiscountKind(row.discountKind) ? row.discountKind : null,
+  };
+}
+
+/** Vrai quand au moins une condition est renseignée (« non » compte : c'est une réponse). */
+export function hasConditions(conditions: CodeConditions | null | undefined): boolean {
+  return Boolean(conditions && (conditions.newCustomersOnly !== null || conditions.minPurchase !== null || conditions.countries !== null || conditions.discountKind !== null));
+}
+
+export const DISCOUNT_KIND_LABELS: Record<DiscountKind, string> = {
+  percent: 'Pourcentage',
+  amount: 'Montant fixe',
+  free_trial: 'Essai gratuit',
+  free_shipping: 'Livraison offerte',
+  other: 'Autre',
+};
+
+/** Nom d'un pays en français d'après son code ISO ; le code lui-même si le navigateur ne le connaît pas. */
+export function countryName(code: string): string {
+  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code.toUpperCase()) ?? code; } catch { return code; }
+}
+
+const MAX_COUNTRY_LABELS = 3;
+
+/**
+ * Étiquettes à poser sur le coupon : seulement les conditions CONNUES, dans l'ordre nouveaux clients, achat minimum, pays,
+ * type de réduction. Une condition inconnue (nul) n'a pas d'étiquette, et « non » (false) non plus : rien ne dit
+ * « sans condition ». Le type « Autre » n'apprend rien au visiteur, on ne l'affiche pas.
+ */
+export function conditionLabels(code: { conditions?: CodeConditions | null }): string[] {
+  const conditions = code.conditions;
+  if (!conditions) return [];
+  const labels: string[] = [];
+  if (conditions.newCustomersOnly === true) labels.push('Nouveaux clients');
+  const minPurchase = conditions.minPurchase?.trim();
+  if (minPurchase) labels.push(/^(d[èe]s|min)/i.test(minPurchase) ? minPurchase : `Dès ${minPurchase}`);
+  if (conditions.countries && conditions.countries.length > 0) {
+    const names = conditions.countries.map(countryName);
+    labels.push(names.length > MAX_COUNTRY_LABELS ? `${names.slice(0, MAX_COUNTRY_LABELS).join(', ')} +${names.length - MAX_COUNTRY_LABELS}` : names.join(', '));
+  }
+  if (conditions.discountKind && conditions.discountKind !== 'other') labels.push(DISCOUNT_KIND_LABELS[conditions.discountKind]);
+  return labels;
+}
+
+const unknown = 'inconnu';
+const describeOne = (conditions: CodeConditions) => ({
+  'nouveaux clients': conditions.newCustomersOnly === null ? unknown : conditions.newCustomersOnly ? 'oui' : 'non',
+  'achat minimum': conditions.minPurchase ?? unknown,
+  pays: conditions.countries ? conditions.countries.join(', ') : unknown,
+  'type de remise': conditions.discountKind ? DISCOUNT_KIND_LABELS[conditions.discountKind].toLowerCase() : unknown,
+});
+
+/** Phrase pour code_logs quand les conditions changent (« Conditions : nouveaux clients inconnu → oui »), nulle sans changement. */
+export function describeConditionChanges(before: CodeConditions, after: CodeConditions): string | null {
+  const a = describeOne(before), b = describeOne(after);
+  const changes = (Object.keys(a) as (keyof typeof a)[]).filter(key => a[key] !== b[key]).map(key => `${key} ${a[key]} → ${b[key]}`);
+  return changes.length > 0 ? `Conditions : ${changes.join(' ; ')}.` : null;
+}
+
+// ── Suggestions de la vérification IA ──
+
+export type ConditionSuggestion = {
+  /** Valeurs lues dans des champs structurés : seulement celles qui sont réellement là, jamais devinées. */
+  values: Partial<CodeConditions>;
+  /** Phrase libre « conditions » lue par l'IA, montrée telle quelle en aide à la lecture. */
+  text: string | null;
+};
+
+const NOT_RECORDED: ConditionSuggestion = { values: {}, text: null };
+
+/**
+ * Ce que la dernière vérification IA propose pour un code. L'extraction (lib/ai-extract.ts) ne porte aujourd'hui qu'une
+ * phrase libre « conditions » : elle est reprise telle quelle et rien n'est converti en champ (pas de condition devinée).
+ * Si l'extraction contient un jour des champs structurés (newCustomersOnly, minPurchase, countries, discountKind),
+ * ils passent par la même validation que le formulaire. Une suggestion ne s'applique jamais seule : l'admin la prend d'un clic.
+ */
+export function suggestConditions(extracted: Record<string, unknown> | null | undefined, code: string): ConditionSuggestion {
+  const list = extracted && Array.isArray((extracted as { codes?: unknown }).codes) ? (extracted as { codes: unknown[] }).codes : [];
+  const wanted = code.trim().toUpperCase();
+  const found = list.find((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && typeof (item as { code?: unknown }).code === 'string' && (item as { code: string }).code.trim().toUpperCase() === wanted && wanted !== '');
+  if (!found) return NOT_RECORDED;
+  const text = typeof found.conditions === 'string' && found.conditions.trim() ? found.conditions.trim().slice(0, 400) : null;
+  const values: Partial<CodeConditions> = {};
+  for (const key of ['newCustomersOnly', 'minPurchase', 'countries', 'discountKind'] as const) {
+    if (found[key] === undefined || found[key] === null) continue;
+    const parsed = parseCodeConditions({ [key]: found[key] });
+    if (parsed.ok && parsed.value[key] !== null) (values as Record<string, unknown>)[key] = parsed.value[key];
+  }
+  return { values, text };
+}
+
+/** Vrai quand la suggestion a quelque chose à montrer. */
+export function hasSuggestion(suggestion: ConditionSuggestion | null | undefined): suggestion is ConditionSuggestion {
+  return Boolean(suggestion && (suggestion.text || Object.keys(suggestion.values).length > 0));
+}

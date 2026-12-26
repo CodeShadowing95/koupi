@@ -4,6 +4,7 @@ import { isPublic } from '@/lib/data';
 import { isExpired } from '@/lib/code-expiry';
 import { getCatalog, getMediaMap } from '@/lib/catalog-server';
 import { parseExplore } from '@/lib/explore';
+import { parseConditionFilters } from '@/lib/explore-conditions';
 import { Explore } from '@/components/site/explore';
 import { VoteInvite } from '@/components/site/vote-invite';
 import { JsonLd } from '@/components/json-ld';
@@ -28,6 +29,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         families={families}
         categories={categories.filter(category => category.count > 0).map(({ slug, name, family }) => ({ slug, name, family }))}
         initial={parseExplore(params)}
+        initialConditions={parseConditionFilters(params)}
         now={Date.now()}
         logoDev={media.logoDev}
       />

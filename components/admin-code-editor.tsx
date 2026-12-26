@@ -12,6 +12,8 @@ import { codeFormatError, findDuplicateCode, normalizeCode, MAX_CODE_LENGTH, typ
 import { confirmAction } from '@/components/admin-ask';
 import { CategoryFinder } from '@/components/admin-category-finder';
 import { toolWithSameSite } from '@/lib/tool-form-fill';
+import { countryName, DISCOUNT_KINDS, DISCOUNT_KIND_LABELS, MIN_PURCHASE_MAX, hasSuggestion, type ConditionSuggestion } from '@/lib/code-conditions';
+import { applySuggestion, conditionsBody, EMPTY_FIELDS, fieldsOf, type ConditionFields } from '@/lib/code-conditions-form';
 
 export type EditorTarget =
   | { kind: 'create' }
@@ -26,13 +28,13 @@ const statusOptions: { value: CodeStatus; label: string; hint: string }[] = [
   { value: 'rejected', label: 'Rejeté', hint: 'masqué, ne marche pas' },
 ];
 
-type Initial = { toolSlug: string; newToolName: string; newToolCategory: string; newToolWebsite: string; creatorName: string; code: string; discount: string; sourceUrl: string; sourceTitle: string; creatorLink: string; status: CodeStatus; note: string; expiresOn: string };
+type Initial = { toolSlug: string; newToolName: string; newToolCategory: string; newToolWebsite: string; creatorName: string; code: string; discount: string; sourceUrl: string; sourceTitle: string; creatorLink: string; status: CodeStatus; note: string; expiresOn: string } & ConditionFields;
 
 function initialValues(target: EditorTarget, tools: ToolOption[], categories: Category[]): Initial {
-  const empty: Initial = { toolSlug: '', newToolName: '', newToolCategory: '', newToolWebsite: '', creatorName: '', code: '', discount: '', sourceUrl: '', sourceTitle: '', creatorLink: '', status: 'to_test', note: '', expiresOn: '' };
+  const empty: Initial = { toolSlug: '', newToolName: '', newToolCategory: '', newToolWebsite: '', creatorName: '', code: '', discount: '', sourceUrl: '', sourceTitle: '', creatorLink: '', status: 'to_test', note: '', expiresOn: '', ...EMPTY_FIELDS };
   if (target.kind === 'edit') {
     const { code } = target;
-    return { ...empty, toolSlug: code.toolSlug, creatorName: code.foundByMerkod ? '' : code.creator, code: code.code, discount: code.discount, sourceUrl: code.source, sourceTitle: code.sourceTitle, creatorLink: code.creatorLink ?? '', status: code.status, note: code.note ?? '', expiresOn: code.expiresOn ?? '' };
+    return { ...empty, toolSlug: code.toolSlug, creatorName: code.foundByMerkod ? '' : code.creator, code: code.code, discount: code.discount, sourceUrl: code.source, sourceTitle: code.sourceTitle, creatorLink: code.creatorLink ?? '', status: code.status, note: code.note ?? '', expiresOn: code.expiresOn ?? '', ...fieldsOf(code.conditions) };
   }
   if (target.kind === 'submission') {
     const { submission } = target;
@@ -53,12 +55,14 @@ function initialValues(target: EditorTarget, tools: ToolOption[], categories: Ca
 /** Lien vers un code du catalogue dans la liste des codes. */
 function codeHref(code: string): string { return `/admin/codes?q=${encodeURIComponent(code)}`; }
 
-export function CodeEditor({ target, tools, categories, creators, existing = [], ai, onClose, onSaved }: {
+export function CodeEditor({ target, tools, categories, creators, existing = [], ai, suggestions = {}, onClose, onSaved }: {
   target: EditorTarget | null; tools: ToolOption[]; categories: Category[]; creators: string[];
   /** État de l'IA pour « Trouver la catégorie » d'un nouvel outil (grisé si coupée ou plafond atteint). */
   ai: { active: boolean; label: string };
   /** Les codes du catalogue (archivés compris si possible), pour prévenir d'un doublon avant l'envoi. */
   existing?: readonly ExistingCode[];
+  /** Conditions lues par la vérification IA, par code : proposées à l'admin, jamais écrites sans son clic. */
+  suggestions?: Record<string, ConditionSuggestion>;
   onClose: () => void; onSaved?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -91,6 +95,7 @@ export function CodeEditor({ target, tools, categories, creators, existing = [],
   const typedCode = normalizeCode(values.code);
   const formatError = typedCode ? codeFormatError(typedCode) : null;
   const sameSite = isNewTool ? toolWithSameSite(tools.map(tool => ({ ...tool, id: tool.slug })), values.newToolWebsite) : null;
+  const suggestion = target.kind === 'edit' ? suggestions[target.code.id] : undefined;
   const duplicate = isNewTool ? undefined : findDuplicateCode(existing, values.toolSlug, values.code, target.kind === 'edit' ? target.code.id : undefined);
 
   async function send(url: string, method: string, body: unknown) {
@@ -120,7 +125,7 @@ export function CodeEditor({ target, tools, categories, creators, existing = [],
     const body = {
       ...(isNewTool ? { newTool: { name: values.newToolName, categorySlug: values.newToolCategory, website: values.newToolWebsite } } : { toolSlug: values.toolSlug }),
       creatorName: values.creatorName, code: values.code, discount: values.discount, sourceUrl: values.sourceUrl, sourceTitle: values.sourceTitle,
-      creatorLink: values.creatorLink, status: values.status, note: values.note, expiresOn: values.expiresOn,
+      creatorLink: values.creatorLink, status: values.status, note: values.note, expiresOn: values.expiresOn, conditions: conditionsBody(values),
       ...(target?.kind === 'submission' ? { submissionId: target.submission.id } : {}),
     };
     if (target?.kind === 'edit') void send(`/api/admin/codes/${target.code.id}`, 'PATCH', body);
@@ -194,6 +199,37 @@ export function CodeEditor({ target, tools, categories, creators, existing = [],
           <div className="field"><label htmlFor="ce-source-title">Titre de la source</label><input id="ce-source-title" value={values.sourceTitle} onChange={set('sourceTitle')} maxLength={300} /></div>
           <div className="field"><label htmlFor="ce-expires">Valable jusqu’au (facultatif)</label><input id="ce-expires" type="date" value={values.expiresOn} onChange={set('expiresOn')} /><small>Seulement si le créateur donne une date de fin. Le site l’affiche.</small></div>
           <div className="field"><label htmlFor="ce-link">Lien de l’offre{values.code.trim() ? ' (facultatif)' : ''}</label><input id="ce-link" type="url" value={values.creatorLink} onChange={set('creatorLink')} required={!values.code.trim()} maxLength={1000} placeholder="https://…" /><small>Le lien d’affiliation du créateur, ouvert tel quel. Seul moyen d’en profiter s’il n’y a pas de code.</small></div>
+          <fieldset className="adm-fieldset adm-span-2" aria-describedby="ce-cond-hint">
+            <legend>Conditions du code (facultatif)</legend>
+            <p id="ce-cond-hint" className="adm-dialog-intro">Laisse « Inconnu » quand tu ne sais pas : le site n’affiche que ce qui est renseigné. « Non » veut dire que tu sais que le code n’est pas réservé aux nouveaux clients.</p>
+            {hasSuggestion(suggestion) && (
+              <div className="notice" role="status" data-testid="condition-suggestion">
+                <b>Lu par la vérification IA</b>
+                {suggestion.text && <> : « {suggestion.text} »</>}
+                {Object.keys(suggestion.values).length > 0 && (
+                  <ul>
+                    {suggestion.values.newCustomersOnly != null && <li>Nouveaux clients : {suggestion.values.newCustomersOnly ? 'oui' : 'non'}</li>}
+                    {suggestion.values.minPurchase && <li>Achat minimum : {suggestion.values.minPurchase}</li>}
+                    {suggestion.values.countries && <li>Pays : {suggestion.values.countries.map(countryName).join(', ')}</li>}
+                    {suggestion.values.discountKind && <li>Type de remise : {DISCOUNT_KIND_LABELS[suggestion.values.discountKind]}</li>}
+                  </ul>
+                )}
+                {Object.keys(suggestion.values).length > 0
+                  ? <button type="button" className="adm-btn adm-btn-sm" onClick={() => setValues(current => applySuggestion(current, suggestion.values))}>Remplir avec ces valeurs</button>
+                  : <small> Recopie ce qui est sûr dans les champs ci-dessous : rien n’est rempli tout seul.</small>}
+              </div>
+            )}
+            <div className="adm-form-grid">
+              <div className="field"><label htmlFor="ce-newcust">Nouveaux clients seulement</label>
+                <select id="ce-newcust" value={values.newCustomers} onChange={set('newCustomers')}><option value="">Inconnu</option><option value="yes">Oui</option><option value="no">Non</option></select></div>
+              <div className="field"><label htmlFor="ce-minpurchase">Achat minimum</label>
+                <input id="ce-minpurchase" value={values.minPurchase} onChange={set('minPurchase')} maxLength={MIN_PURCHASE_MAX} placeholder="Inconnu (ex. 30 €)" /></div>
+              <div className="field"><label htmlFor="ce-countries">Pays</label>
+                <input id="ce-countries" value={values.countries} onChange={set('countries')} placeholder="Inconnu (ex. FR, BE)" spellCheck={false} autoCapitalize="characters" /><small>Codes à 2 lettres, séparés par une virgule.</small></div>
+              <div className="field"><label htmlFor="ce-kind">Type de réduction</label>
+                <select id="ce-kind" value={values.discountKind} onChange={set('discountKind')}><option value="">Inconnu</option>{DISCOUNT_KINDS.map(kind => <option key={kind} value={kind}>{DISCOUNT_KIND_LABELS[kind]}</option>)}</select></div>
+            </div>
+          </fieldset>
           <div className="field adm-span-2">
             <span className="adm-field-label" id="ce-status-label">Statut</span>
             <div className="adm-status-choice" role="radiogroup" aria-labelledby="ce-status-label">
