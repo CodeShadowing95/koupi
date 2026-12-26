@@ -33,7 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!own.length) return {};
   const profile = await getCreatorProfile(slug);
   const title = `Codes promo de ${own[0].creator} ${seoMonth()} · Merkod`;
-  const description = creatorDescription(own[0].creator, own, profile?.bio ?? null);
+  // Seuls les codes en cours comptent dans la description ; s'il n'y en a aucun, on garde tous ses codes publics.
+  const current = splitExpired(own).active;
+  const description = creatorDescription(own[0].creator, current.length ? current : own, profile?.bio ?? null);
   return { title, description, alternates: { canonical: routes.creator(slug) }, openGraph: { title, description, type: 'profile' } };
 }
 
