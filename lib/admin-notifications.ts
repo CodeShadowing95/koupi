@@ -90,7 +90,7 @@ export function buildNotifications(input: {
   const stale = staleCodes(input.codes, now).length;
   if (stale) list.push(make({
     id: `retest-${stale}`, tone: 'warn', kind: 'reminder', subject: plural(stale, 'code'), text: 'à retester',
-    detail: `Vérifiés il y a plus de ${RETEST_DAYS} jours ou jamais datés`, href: '/admin/codes?status=retest', at: null,
+    detail: `Source vérifiée il y a plus de ${RETEST_DAYS} jours ou jamais datés`, href: '/admin/codes?status=retest', at: null,
   }));
   const toTest = input.codes.filter(code => !code.archived && code.status === 'to_test').length;
   if (toTest) list.push(make({

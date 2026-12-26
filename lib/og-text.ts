@@ -20,7 +20,7 @@ export type OgText = { eyebrow: string; title: string; highlight?: string; detai
 /** Texte du coupon d'aperçu d'une fiche outil : la meilleure réduction et qui l'a donnée. Le code lui-même reste sur le site. */
 export function toolOgText(tool: string, codes: { creator: string; discount: string }[]): OgText {
   const [best] = codes;
-  if (!best) return { eyebrow: 'Code promo', title: tool, detail: 'Pas encore de code vérifié', stub: 'Propose un code' };
+  if (!best) return { eyebrow: 'Code promo', title: tool, detail: 'Pas encore de source vérifiée', stub: 'Propose un code' };
   return {
     eyebrow: 'Code promo',
     title: tool,

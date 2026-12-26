@@ -3,6 +3,10 @@ import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text,
 import type { ToolAnalysis } from '../lib/tool-analysis';
 import type { AccountMetrics } from '../lib/account-metrics';
 import { CODE_ORIGINS } from '../lib/code-origin';
+import { DISCOUNT_KINDS } from '../lib/code-conditions';
+import { REPORT_REASONS, REPORT_STATUSES } from '../lib/code-reports';
+
+export { DISCOUNT_KINDS, REPORT_REASONS, REPORT_STATUSES };
 
 // Propositions de codes envoyées par le public, en attente de modération.
 export const submissions = pgTable('submissions', {
@@ -182,6 +186,12 @@ export const codes = pgTable('codes', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   /** Comment Merkod a trouvé le code (lib/code-origin.ts, ADR-0032) : à la main, proposition, recherche YouTube, podcast… */
   origin: text('origin', { enum: CODE_ORIGINS }).notNull().default('unknown'),
+  /** Conditions du code (lib/code-conditions.ts, ADR-0052). Nul = inconnu, jamais « non ». */
+  newCustomersOnly: boolean('new_customers_only'),
+  minPurchase: text('min_purchase'),
+  /** Codes pays ISO à 2 lettres où le code marche (tableau JSON), nul si on ne sait pas. */
+  countries: jsonb('countries').$type<string[]>(),
+  discountKind: text('discount_kind', { enum: DISCOUNT_KINDS }),
 }, table => [
   index('codes_tool_idx').on(table.toolId),
   index('codes_creator_idx').on(table.creatorId),
@@ -193,6 +203,9 @@ export const codes = pgTable('codes', {
   check('codes_creator_link_http', sql`${table.creatorLink} is null or ${table.creatorLink} ~* '^https?://'`),
   check('codes_status_valid', sql`${table.status} in ('pending','to_test','verified','rejected')`),
   check('codes_votes_positive', sql`${table.votesUp} >= 0 and ${table.votesDown} >= 0`),
+  check('codes_min_purchase_len', sql`${table.minPurchase} is null or char_length(trim(${table.minPurchase})) between 1 and 40`),
+  check('codes_countries_array', sql`${table.countries} is null or jsonb_typeof(${table.countries}) = 'array'`),
+  check('codes_discount_kind_valid', sql`${table.discountKind} is null or ${table.discountKind} in ('percent','amount','free_trial','free_shipping','other')`),
   check('codes_origin_valid', sql`${table.origin} in ('manual','submission','import','youtube_search','youtube_channel','podcast','ai_web','spotify','creator','unknown')`),
 ]);
 
@@ -213,7 +226,26 @@ export const codeLogs = pgTable('code_logs', {
   check('code_logs_action_valid', sql`${table.action} in ('create','edit','verify','reject','to_test','pending','archive','restore','payment_test')`),
 ]);
 
-export const COUNTER_METRICS = ['copy', 'open', 'search_empty'] as const;
+// Signalements d'un code par les visiteurs (ADR-0052), à traiter dans l'admin. On n'y supprime rien.
+export const codeReports = pgTable('code_reports', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  codeId: uuid('code_id').notNull().references(() => codes.id),
+  reason: text('reason', { enum: REPORT_REASONS }).notNull(),
+  note: text('note'),
+  /** IP hachée du visiteur (limite de débit). Jamais affichée ni exportée. */
+  ipHash: text('ip_hash').notNull(),
+  status: text('status', { enum: REPORT_STATUSES }).notNull().default('new'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  handledAt: timestamp('handled_at', { withTimezone: true }),
+}, table => [
+  index('code_reports_code_idx').on(table.codeId, table.createdAt.desc()),
+  index('code_reports_status_idx').on(table.status, table.createdAt.desc()),
+  check('code_reports_reason_valid', sql`${table.reason} in ('refused_at_checkout','expired','broken_link','wrong_creator','wrong_conditions','other')`),
+  check('code_reports_status_valid', sql`${table.status} in ('new','accepted','dismissed')`),
+  check('code_reports_note_len', sql`${table.note} is null or char_length(trim(${table.note})) between 1 and 500`),
+]);
+
+export const COUNTER_METRICS = ['copy', 'open', 'search_empty', 'vote_up', 'vote_down'] as const;
 
 // Mesure d'audience anonyme : un simple total par jour, par mesure et par clé (id du code, ou recherche sans résultat).
 // Ni cookie, ni IP, ni identifiant de visiteur : on ne peut pas suivre une personne, seulement compter.
@@ -225,7 +257,7 @@ export const dailyCounters = pgTable('daily_counters', {
 }, table => [
   primaryKey({ columns: [table.day, table.metric, table.key] }),
   index('daily_counters_metric_day_idx').on(table.metric, table.day),
-  check('daily_counters_metric_valid', sql`${table.metric} in ('copy','open','search_empty')`),
+  check('daily_counters_metric_valid', sql`${table.metric} in ('copy','open','search_empty','vote_up','vote_down')`),
   check('daily_counters_key_len', sql`char_length(${table.key}) between 1 and 80`),
 ]);
 

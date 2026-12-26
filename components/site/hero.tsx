@@ -203,7 +203,7 @@ export function Hero({ codes: all, tools }: { codes: Code[]; tools: Tool[] }) {
             <span className="k-line"><span><span className="k-rotator" aria-hidden="true">{rotating.map(word => <span key={word}>{word}</span>)}</span><span className="k-sr">ton outil</span>,</span></span>
             <span className="k-line"><span>prends le code.</span></span>
           </h1>
-          <p className="k-hero-copy" data-hero-fade>Merkod réunit les codes promo donnés en vidéo ou en podcast, proposés par <strong>n’importe qui</strong> : un visiteur, un fan ou le créateur lui-même. Vérifié à la main, crédité au créateur. Pas de compte, pas de pub.</p>
+          <p className="k-hero-copy" data-hero-fade>Merkod réunit les codes promo donnés en vidéo ou en podcast, proposés par <strong>n’importe qui</strong> : un visiteur, un fan ou le créateur lui-même. Chaque code a sa source vérifiée à la main, et le créateur est toujours crédité. Pas de compte, pas de pub.</p>
           {/* Sur la Présentation, le hero renvoie vers la page principale, où se trouvent la recherche et tous les codes. */}
           <div className="k-hero-actions" data-hero-fade>
             <Link className="k-btn k-btn-primary" href={routes.home}>

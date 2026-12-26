@@ -25,6 +25,11 @@ describe('exploreCodes', () => {
     code('c', { toolSlug: 'figma', tool: 'Figma', creatorSlug: 'max', creator: 'Max', votes: 40, success: 60, paymentTestedAt: iso(3) }),
   ];
 
+  it('exclut par défaut les codes dont la date de fin est passée, mais garde ceux sans date ou à venir', () => {
+    const withDates = [...codes, code('old', { expiresOn: '2026-11-05' }), code('later', { expiresOn: '2026-11-06', success: 10 }), code('far', { expiresOn: '2026-12-31', success: 5 })];
+    expect(ids(exploreCodes(withDates, tools, DEFAULT_EXPLORE, NOW))).toEqual(['a', 'c', 'later', 'far', 'b']);
+  });
+
   it('montre tout, les plus fiables d’abord', () => {
     expect(ids(exploreCodes(codes, tools, DEFAULT_EXPLORE, NOW))).toEqual(['a', 'c', 'b']);
   });

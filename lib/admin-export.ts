@@ -19,7 +19,7 @@ export function isExportFormat(value: unknown): value is ExportFormat { return (
 /** Un tableau à exporter : nom de la feuille, en-têtes, lignes. */
 export type ExportSheet = XlsxSheet;
 
-const codeStatus: Record<Code['status'], string> = { verified: 'Vérifié', to_test: 'À tester', pending: 'En attente', rejected: 'Rejeté' };
+const codeStatus: Record<Code['status'], string> = { verified: 'Source vérifiée', to_test: 'À tester', pending: 'En attente', rejected: 'Rejeté' };
 const submissionStatus: Record<Submission['status'], string> = { new: 'À traiter', approved: 'Validée', rejected: 'Refusée', duplicate: 'Doublon' };
 const day = (iso: string | Date | null) => iso ? new Date(iso).toISOString().slice(0, 10) : '';
 

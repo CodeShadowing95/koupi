@@ -5,7 +5,7 @@
 import { and, eq, inArray, or } from 'drizzle-orm';
 import type { Db } from '@/db';
 import {
-  codeLogs, codes, creatorAccounts, creatorSignInTokens, creatorUsers, creators, submissions, toolSuggestions, verificationChecks, watchedSources,
+  codeLogs, codeReports, codes, creatorAccounts, creatorSignInTokens, creatorUsers, creators, submissions, toolSuggestions, verificationChecks, watchedSources,
 } from '@/db/schema';
 import { logAdminAction } from './site-settings';
 import { rememberRemoval } from './removed-creators';
@@ -43,6 +43,7 @@ export async function deleteCreator(db: Db, id: string, confirmName: unknown): P
 
   if (codeIds.length) {
     await db.delete(codeLogs).where(inArray(codeLogs.codeId, codeIds));
+    await db.delete(codeReports).where(inArray(codeReports.codeId, codeIds));
     await db.delete(verificationChecks).where(inArray(verificationChecks.codeId, codeIds));
   }
   // Codes trouvés à côté des siens (outils à ajouter) : ils viennent de ses vidéos ou de ses épisodes.

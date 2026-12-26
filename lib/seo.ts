@@ -2,6 +2,7 @@
 import type { MetadataRoute } from 'next';
 import { isPublic, type Catalog } from './data';
 import { routes } from './routes';
+import { seasonPaths } from './season-window';
 import { isPathOff, type PageKey } from './site-pages';
 
 type Env = Record<string, string | undefined>;
@@ -29,14 +30,15 @@ export function robotsRules(indexable: boolean, base: string): MetadataRoute.Rob
 
 const STATIC_PATHS = [
   // /categories, /codes et /creators redirigent vers la page principale : seule la page d'arrivée est listée.
-  routes.home, routes.about, routes.blackFriday, routes.christmas, routes.sales, routes.submit(), routes.feedback,
+  routes.home, routes.about, routes.submit(), routes.feedback,
   routes.transparency, routes.forCreators(), routes.legal, routes.privacy,
 ];
+// /black-friday, /noel et /soldes ne sont listées que pendant leur saison, quand un code actif est à montrer (lib/season-window.ts).
 
 const latest = (dates: string[]) => dates.reduce<string | undefined>((max, date) => (!max || date > max ? date : max), undefined);
 
 /** Toutes les pages publiques à faire connaître, sans les pages coupées par l'admin. */
-export function sitemapEntries(catalog: Pick<Catalog, 'categories' | 'tools' | 'codes'>, off: readonly PageKey[], base: string): MetadataRoute.Sitemap {
+export function sitemapEntries(catalog: Pick<Catalog, 'categories' | 'tools' | 'codes'>, off: readonly PageKey[], base: string, now: Date = new Date()): MetadataRoute.Sitemap {
   const live = catalog.codes.filter(isPublic);
   const datesOf = (pick: (code: (typeof live)[number]) => string) => {
     const map = new Map<string, string[]>();
@@ -46,7 +48,7 @@ export function sitemapEntries(catalog: Pick<Catalog, 'categories' | 'tools' | '
   const toolDates = datesOf(code => code.toolSlug);
   const creatorDates = datesOf(code => code.creatorSlug);
   const entries: { path: string; lastModified?: string; priority: number }[] = [
-    ...STATIC_PATHS.map(path => ({ path, priority: path === routes.home ? 1 : 0.5 })),
+    ...[...STATIC_PATHS, ...seasonPaths(catalog.codes, now)].map(path => ({ path, priority: path === routes.home ? 1 : 0.5 })),
     ...catalog.categories.filter(category => category.count > 0).map(category => ({ path: routes.category(category.slug), priority: 0.6 })),
     ...catalog.tools.map(tool => ({ path: routes.tool(tool.slug), lastModified: latest(toolDates.get(tool.slug) ?? []), priority: 0.8 })),
     ...[...creatorDates.keys()].filter(Boolean).sort().map(slug => ({ path: routes.creator(slug), lastModified: latest(creatorDates.get(slug) ?? []), priority: 0.7 })),

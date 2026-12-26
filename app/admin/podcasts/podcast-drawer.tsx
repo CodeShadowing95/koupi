@@ -9,7 +9,7 @@ import type { HistoryCode, HistorySuggestion, PodcastHistory } from '@/lib/podca
 
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
 const day = (iso: string) => dayFormat.format(new Date(iso));
-const codeStatus: Record<HistoryCode['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Vérifié', rejected: 'Rejeté' };
+const codeStatus: Record<HistoryCode['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Source vérifiée', rejected: 'Rejeté' };
 const suggestionStatus: Record<HistorySuggestion['status'], string> = { open: 'Outil à ajouter', added: 'Outil ajouté', ignored: 'Ignoré' };
 
 export function PodcastDrawer({ podcast, image, onClose, onShowTools, state, actions }: {

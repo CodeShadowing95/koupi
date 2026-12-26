@@ -103,7 +103,7 @@ describe('codes à retester', () => {
       code({ code: 'ARCH', status: 'verified', lastTestedAt: null, archived: true }),
     ];
     expect(staleCodes(list, now).map(item => item.code)).toEqual(['NEVER', 'OLD']);
-    expect(todos({ ...catalog, codes: list }, null, now).find(todo => todo.id === 'retest')?.title).toBe('Retester 2 codes vérifiés : test de plus de 30 jours ou jamais daté');
+    expect(todos({ ...catalog, codes: list }, null, now).find(todo => todo.id === 'retest')?.title).toBe('Retester 2 codes à source vérifiée : test de plus de 30 jours ou jamais daté');
   });
 });
 

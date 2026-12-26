@@ -4,6 +4,7 @@ import { MERKOD_FOUND_LABEL } from '@/lib/merkod-found';
 import { useState } from 'react';
 import type { Code } from '@/lib/data';
 import { routes } from '@/lib/routes';
+import { isExpired } from '@/lib/code-expiry';
 import { copyText, openCreatorLink } from '@/lib/copy';
 import { track } from '@/lib/track';
 import { playCouponSnip, playCouponTear } from '@/lib/coupon-sound';
@@ -22,7 +23,7 @@ import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
 // (bruit de déchirure), copie le code et ouvre le lien du créateur.
 // « Ça a marché ? » se vote avec les pouces à droite du nom de l'outil : 👍 avec le nombre de votes positifs, 👎 à côté.
 // Le pouce choisi reste coloré ; un vote tout juste donné ajoute +1 au compteur.
-// La confiance tient dans une pastille posée sur le logo (coche verte « Vérifié », coche dorée
+// La confiance tient dans une pastille posée sur le logo (coche verte « Source vérifiée », coche dorée
 // « Testé au paiement », sablier « À tester », point d'exclamation « Peut-être expiré ») ; à la place de l'ancien
 // badge, le logo de la plateforme d'où vient le code (YouTube, Instagram, TikTok, podcast…).
 
@@ -110,7 +111,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
         {/* Une seule information mise en avant : la réduction. La date de fin s'affiche seulement si elle existe. */}
         <p className="k-pass-offer">
           <span className="k-pass-discount is-detail">{code.discount}</span>
-          {code.expiresOn && <small className="k-pass-expiry">Jusqu’au {shortDate(code.expiresOn)}</small>}
+          {code.expiresOn && <small className="k-pass-expiry">{isExpired(code.expiresOn) ? 'Terminé le' : 'Jusqu’au'} {shortDate(code.expiresOn)}</small>}
         </p>
           </>}
       </div>
