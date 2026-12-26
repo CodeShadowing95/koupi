@@ -3,6 +3,7 @@
 import type { CreatorLevel } from './verification';
 import type { CodeOrigin } from './code-origin';
 import type { CodeConditions } from './code-conditions';
+import { isExpired } from './code-expiry';
 import { EXACT, foldText, matchScore } from './fuzzy-search';
 
 /** family : slug de la famille de la catégorie (ADR-0026), null si elle n'est pas rangée. */
@@ -86,7 +87,7 @@ export function searchTools(tools: Tool[], query: string) {
  * Ordre : nom de l'outil, puis créateur, puis code ou réduction, puis catégorie, d'abord sans faute puis avec ;
  * à égalité, les plus fiables d'abord.
  */
-export function searchCodes(codes: Code[], tools: Tool[], query: string): Code[] {
+export function searchCodes(codes: Code[], tools: Tool[], query: string, now = new Date()): Code[] {
   const q = foldText(query);
   if (!q) return [];
   const categoryOf = new Map(tools.map(tool => [tool.slug, tool.category]));
@@ -99,7 +100,7 @@ export function searchCodes(codes: Code[], tools: Tool[], query: string): Code[]
     return typo >= 0 ? fields.length + typo : -1;
   };
   return codes
-    .filter(isPublic)
+    .filter(code => isPublic(code) && !isExpired(code.expiresOn, now))
     .map(code => ({ code, rank: rank(code) }))
     .filter(item => item.rank >= 0)
     .sort((a, b) => a.rank - b.rank || b.code.success - a.code.success || b.code.votes - a.code.votes)

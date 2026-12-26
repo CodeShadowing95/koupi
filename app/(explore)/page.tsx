@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { routes } from '@/lib/routes';
 import { isPublic } from '@/lib/data';
+import { isExpired } from '@/lib/code-expiry';
 import { getCatalog, getMediaMap } from '@/lib/catalog-server';
 import { parseExplore } from '@/lib/explore';
 import { parseConditionFilters } from '@/lib/explore-conditions';
@@ -23,7 +24,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <>
       <JsonLd data={siteLd(siteUrl())} />
       <Explore
-        codes={codes.filter(isPublic)}
+        codes={codes.filter(code => isPublic(code) && !isExpired(code.expiresOn))}
         tools={tools}
         families={families}
         categories={categories.filter(category => category.count > 0).map(({ slug, name, family }) => ({ slug, name, family }))}
