@@ -9,7 +9,8 @@ import { isPublic, successRate, type Catalog, type Category, type Code, type Fam
 import { DEFAULT_UNIVERSE } from './universes';
 import { isMerkodFoundSlug } from './merkod-found';
 import { conditionsFromRow, hasConditions } from './code-conditions';
-import { aggregateFeedback, FEEDBACK_DAYS, feedbackSinceDay } from './recent-feedback';
+import { aggregateFeedback, feedbackSinceDay } from './recent-feedback';
+import { REPORT_FLAG_THRESHOLD, REPORT_FLAG_WINDOW_DAYS } from './code-reports';
 import { buildTrustFacts, type TrustQueryResult } from './code-trust';
 
 function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'> {
@@ -37,13 +38,18 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean; 
       .groupBy(dailyCounters.metric, dailyCounters.key),
     // « Pourquoi on y croit » : UNE requête groupée pour tous les codes (jamais une par code), seulement des dates. L'admin n'affiche pas ce volet.
     // « check » : dernière analyse de la source, et dernière analyse qui a utilisé l'IA (le modèle n'est renseigné que si l'IA a servi).
-    // « report » : dernier signalement encore à traiter des 30 derniers jours (la date seulement : ni motif, ni note, ni IP).
+    // « report » : seulement quand la règle de B1 a joué (code « à tester », au moins REPORT_FLAG_THRESHOLD adresses différentes sur
+    // REPORT_FLAG_WINDOW_DAYS jours, signalements à traiter et postérieurs au dernier test) : la date du plus récent, jamais l'IP, le motif ni la note.
     options.includeArchived ? Promise.resolve([]) : db.execute(sql`
       select 'check' as kind, code_id::text as code_id, max(created_at) as at, max(created_at) filter (where model is not null) as ai_at
         from ${verificationChecks} where code_id is not null group by code_id
       union all
-      select 'report', code_id::text, max(created_at), null::timestamptz
-        from ${codeReports} where status = 'new' and created_at >= ${new Date((options.now ?? new Date()).getTime() - FEEDBACK_DAYS * 86_400_000).toISOString()}::timestamptz group by code_id`),
+      select 'report', r.code_id::text, max(r.created_at), null::timestamptz
+        from ${codeReports} r join ${codesTable} c on c.id = r.code_id
+        where r.status = 'new' and c.status = 'to_test' and c.archived_at is null
+          and r.created_at >= ${new Date((options.now ?? new Date()).getTime() - REPORT_FLAG_WINDOW_DAYS * 86_400_000).toISOString()}::timestamptz
+          and (c.last_tested_at is null or r.created_at > c.last_tested_at)
+        group by r.code_id having count(distinct r.ip_hash) >= ${REPORT_FLAG_THRESHOLD}`),
   ]);
   const trustOf = buildTrustFacts(trustRows as TrustQueryResult);
   const feedbackOf = aggregateFeedback(feedbackRows);

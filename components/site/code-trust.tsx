@@ -8,8 +8,9 @@ type Props = Parameters<typeof trustRows>[0];
  * Un <details> natif : clavier (Entrée ou Espace), lecteur d'écran et focus gérés par le navigateur, replié par défaut, sans JavaScript.
  * Le contenu fermé n'est ni lu ni atteignable. Aucune animation. Jamais sur les coupons compacts ou allégés.
  */
-export function CodeTrust({ code }: { code: Props & Pick<Code, 'id'> }) {
-  const rows = trustRows(code);
+/** hideFeedback : la phrase des retours est déjà affichée juste au-dessus (ticket de la page outil), on ne la répète pas. */
+export function CodeTrust({ code, hideFeedback = false }: { code: Props & Pick<Code, 'id'>; hideFeedback?: boolean }) {
+  const rows = trustRows(code, { hideFeedback });
   return (
     <details className="k-trust" data-code-trust={code.id}>
       <summary>{TRUST_SUMMARY}</summary>

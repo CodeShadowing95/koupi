@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '@/db';
 import * as schema from '@/db/schema';
@@ -35,7 +36,7 @@ beforeEach(async () => {
     toolId: undefined as unknown as string, code, discount: '-20 %', creatorId: creator.id, sourceUrl: 'https://youtube.com/watch?v=a', sourceTitle: 'Vidéo', status: 'verified' as const, ...extra,
   });
   const [tool] = await database.select().from(schema.tools);
-  const inserted = await database.insert(schema.codes).values(['IA', 'AUTO', 'MIXTE', 'SIGNALE', 'ANCIEN', 'NU', 'DECARTE'].map(code => ({ ...make(code), toolId: tool.id }))).returning();
+  const inserted = await database.insert(schema.codes).values(['IA', 'AUTO', 'MIXTE', 'SIGNALE', 'ANCIEN', 'NU', 'DECARTE', 'DEUX', 'VERIFIE', 'APRES'].map(code => ({ ...make(code, ['SIGNALE', 'ANCIEN', 'DECARTE', 'DEUX', 'APRES'].includes(code) ? { status: 'to_test' as const } : {}), toolId: tool.id }))).returning();
   ids = Object.fromEntries(inserted.map(row => [row.code!, row.id]));
 
   await database.insert(schema.verificationChecks).values([
@@ -49,11 +50,14 @@ beforeEach(async () => {
     { codeId: ids.IA, action: 'verify', previousStatus: 'pending', nextStatus: 'verified', note: 'NOTE PRIVEE DE L’ADMIN' },
     { codeId: ids.SIGNALE, action: 'to_test', previousStatus: 'verified', nextStatus: 'to_test', note: 'Signalé par 3 adresses différentes en 14 jours' },
   ]);
+  const reports = (code: string, count: number, daysOld: number, status: 'new' | 'dismissed' | 'accepted' = 'new') =>
+    Array.from({ length: count }, (_, index) => ({ codeId: ids[code], reason: 'expired' as const, note: index === 0 ? 'TEXTE LIBRE DU VISITEUR' : null, ipHash: `HASH-SECRET-${code}-${index}`, status, createdAt: daysAgo(daysOld + index * 0.1) }));
+  await database.update(schema.codes).set({ lastTestedAt: daysAgo(10) }).where(eq(schema.codes.id, ids.APRES));
   await database.insert(schema.codeReports).values([
-    { codeId: ids.SIGNALE, reason: 'expired', note: 'TEXTE LIBRE DU VISITEUR', ipHash: 'HASH-SECRET-1', status: 'new', createdAt: daysAgo(4) },
-    { codeId: ids.SIGNALE, reason: 'other', ipHash: 'HASH-SECRET-2', status: 'new', createdAt: daysAgo(1) },
-    { codeId: ids.ANCIEN, reason: 'expired', ipHash: 'HASH-SECRET-3', status: 'new', createdAt: daysAgo(45) },
-    { codeId: ids.DECARTE, reason: 'expired', ipHash: 'HASH-SECRET-4', status: 'dismissed', createdAt: daysAgo(2) },
+    ...reports('SIGNALE', 3, 1), ...reports('DEUX', 2, 1), ...reports('VERIFIE', 3, 1), ...reports('ANCIEN', 3, 20),
+    ...reports('DECARTE', 3, 1, 'dismissed'), ...reports('APRES', 3, 12),
+    // Une même adresse qui signale trois fois ne fait qu'une personne.
+    ...Array.from({ length: 3 }, () => ({ codeId: ids.NU, reason: 'other' as const, ipHash: 'MEME-IP', status: 'new' as const, createdAt: daysAgo(1) })),
   ]);
 }, 30_000);
 
@@ -66,19 +70,17 @@ describe('faits du volet « Pourquoi on y croit » dans le catalogue', () => {
     expect(byCode('MIXTE').trust).toEqual({ sourceCheckedAt: daysAgo(5).toISOString(), sourceCheckedWithAi: false });
   });
 
-  it('ne garde que les signalements encore à traiter des 30 derniers jours, par leur date la plus récente', async () => {
+  it('ne montre un signalement que si la règle de B1 a joué : code à tester, 3 adresses différentes en 14 jours, après le dernier test', async () => {
     const catalog = await loadCatalog(db, { now: NOW });
     const byCode = (code: string) => catalog.codes.find(item => item.code === code)!;
     expect(byCode('SIGNALE').trust).toEqual({ reportedAt: daysAgo(1).toISOString() });
-    expect(byCode('ANCIEN').trust).toBeUndefined();
-    expect(byCode('DECARTE').trust).toBeUndefined();
-    expect(byCode('NU').trust).toBeUndefined();
+    for (const quiet of ['DEUX', 'VERIFIE', 'ANCIEN', 'DECARTE', 'APRES', 'NU']) expect(byCode(quiet).trust?.reportedAt, quiet).toBeUndefined();
   });
 
   it('ne laisse fuir ni note du journal, ni extrait, ni IP hachée, ni coût, ni modèle', async () => {
     const catalog = await loadCatalog(db, { now: NOW });
     const everything = JSON.stringify(catalog) + JSON.stringify(catalog.codes.map(code => trustRows(code)));
-    for (const secret of ['NOTE PRIVEE', 'EXTRAIT SECRET', 'HASH-SECRET', 'TEXTE LIBRE', 'Signalé par 3 adresses', 'claude-haiku', '4200', 'costUsd']) expect(everything).not.toContain(secret);
+    for (const secret of ['NOTE PRIVEE', 'EXTRAIT SECRET', 'HASH-SECRET', 'MEME-IP', 'TEXTE LIBRE', 'Signalé par 3 adresses', 'claude-haiku', '4200', 'costUsd']) expect(everything).not.toContain(secret);
   });
 
   it('ajoute UNE seule requête groupée, quel que soit le nombre de codes', async () => {

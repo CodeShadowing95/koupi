@@ -11,7 +11,8 @@ const keys = (code: Parameters<typeof trustRows>[0]) => trustRows(code).map(row 
 describe('frenchDay', () => {
   it('écrit le jour en français, à Paris', () => {
     expect(frenchDay('2026-03-03T10:00:00Z')).toBe('3 mars 2026');
-    expect(frenchDay('2026-12-31T23:30:00Z')).toBe('1 janvier 2027');
+    expect(frenchDay('2026-12-31T23:30:00Z')).toBe('1er janvier 2027');
+    expect(frenchDay('2026-03-11T10:00:00Z')).toBe('11 mars 2026');
   });
   it('reste vide pour une date absente ou illisible', () => {
     expect(frenchDay(null)).toBe('');
@@ -54,14 +55,14 @@ describe('trustRows', () => {
   });
 
   it('ne dit « vérifiée à la main » que pour un code vérifié et daté', () => {
-    expect(trustRows({ ...base, lastTestedAt: '2026-04-01T08:00:00Z' }).find(row => row.key === 'tested')?.text).toBe('Source vérifiée à la main par Merkod le 1 avril 2026');
+    expect(trustRows({ ...base, lastTestedAt: '2026-04-01T08:00:00Z' }).find(row => row.key === 'tested')?.text).toBe('Source vérifiée à la main par Merkod le 1er avril 2026');
     expect(keys(base)).not.toContain('tested');
     expect(keys({ ...base, status: 'pending', lastTestedAt: '2026-04-01T08:00:00Z' })).not.toContain('tested');
   });
 
   it('un code à tester le dit, avec le dernier test s’il y en a un', () => {
     expect(trustRows({ ...base, status: 'to_test' }).find(row => row.key === 'tested')?.text).toBe('Pas encore vérifié par Merkod');
-    expect(trustRows({ ...base, status: 'to_test', lastTestedAt: '2026-04-01T08:00:00Z' }).find(row => row.key === 'tested')?.text).toBe('À retester : le dernier test de Merkod date du 1 avril 2026');
+    expect(trustRows({ ...base, status: 'to_test', lastTestedAt: '2026-04-01T08:00:00Z' }).find(row => row.key === 'tested')?.text).toBe('À retester : le dernier test de Merkod date du 1er avril 2026');
   });
 
   it('n’affiche le test au paiement que pour un code vérifié qui en a un', () => {
@@ -81,9 +82,15 @@ describe('trustRows', () => {
     expect(keys({ ...base, conditions: { newCustomersOnly: false, minPurchase: null, countries: null, discountKind: null } })).not.toContain('conditions');
   });
 
+  it('peut taire la phrase des retours quand elle est déjà affichée au-dessus', () => {
+    const code = { ...base, feedback: { up: 2, down: 0 } };
+    expect(trustRows(code, { hideFeedback: true }).map(row => row.key)).not.toContain('feedback');
+    expect(trustRows(code).map(row => row.key)).toContain('feedback');
+  });
+
   it('un signalement se dit sans nombre ni motif', () => {
     const report = trustRows({ ...base, trust: { reportedAt: '2026-04-04T08:00:00Z' } }).find(row => row.key === 'report');
-    expect(report?.text).toBe('Un visiteur l’a signalé le 4 avril 2026, Merkod doit encore l’examiner');
+    expect(report?.text).toBe('Plusieurs visiteurs l’ont signalé récemment (le plus récent le 4 avril 2026) ; Merkod doit encore l’examiner');
   });
 
   it('ne promet jamais que le code marche', () => {

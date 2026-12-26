@@ -10,7 +10,7 @@ import { FEEDBACK_DAYS, feedbackSentence } from './recent-feedback';
 /**
  * Faits dérivés sur un code, gardés dans le catalogue (une requête groupée par chargement, loadCatalog).
  * sourceCheckedAt : dernière fois que Merkod a relu la source de ce code (une analyse enregistrée), avec ou sans l'aide de l'IA.
- * reportedAt : signalement d'un visiteur encore à traiter, daté des 30 derniers jours (date seulement, sans nombre ni motif).
+ * reportedAt : seulement quand la règle de signalement a joué (code « à tester », 3 adresses différentes en 14 jours) : date du plus récent, sans nombre ni motif.
  */
 export type CodeTrust = { sourceCheckedAt?: string; sourceCheckedWithAi?: boolean; reportedAt?: string };
 
@@ -23,13 +23,14 @@ export function frenchDay(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+  const text = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+  return text.replace(/^1 /, '1er ');
 }
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
 /** Les lignes du volet, dans l'ordre : source, ajout, vérifications, retours, signalement, conditions. Une info inconnue n'a pas de ligne. */
-export function trustRows(code: TrustInput): TrustRow[] {
+export function trustRows(code: TrustInput, options: { hideFeedback?: boolean } = {}): TrustRow[] {
   const rows: TrustRow[] = [];
   const title = code.sourceTitle.trim();
   const giver = code.foundByMerkod ? 'Trouvé par Merkod' : `Donné par ${code.creator}`;
@@ -52,10 +53,10 @@ export function trustRows(code: TrustInput): TrustRow[] {
   if (checked) rows.push({ key: 'check', label: 'Analyse de la source', text: code.trust?.sourceCheckedWithAi ? `Source relue le ${checked}, avec l’aide de l’IA` : `Dernière analyse automatique de la source le ${checked}` });
 
   const feedback = feedbackSentence(code.feedback);
-  if (feedback) rows.push({ key: 'feedback', label: `Retours (${FEEDBACK_DAYS} jours)`, text: feedback });
+  if (feedback && !options.hideFeedback) rows.push({ key: 'feedback', label: `Retours (${FEEDBACK_DAYS} jours)`, text: feedback });
 
   const reported = frenchDay(code.trust?.reportedAt);
-  if (reported) rows.push({ key: 'report', label: 'Signalement', text: `Un visiteur l’a signalé le ${reported}, Merkod doit encore l’examiner` });
+  if (reported) rows.push({ key: 'report', label: 'Signalement', text: `Plusieurs visiteurs l’ont signalé récemment (le plus récent le ${reported}) ; Merkod doit encore l’examiner` });
 
   const conditions = conditionLabels(code);
   if (conditions.length) rows.push({ key: 'conditions', label: 'Conditions connues', text: conditions.join(' · ') });

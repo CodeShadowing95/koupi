@@ -108,7 +108,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 </div>
                 <span className="k-ticket-discount">{best.discount}</span>
                 <div className="k-ticket-meta"><span>Lien du créateur ouvert tel quel</span><ConditionTags code={best} /></div>
-                <CodeTrust code={best} />
+                <CodeTrust code={best} hideFeedback />
               </TearTicket>
             ) : empty && (
               <div className="k-empty">
