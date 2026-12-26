@@ -4,6 +4,10 @@
 // la forme et les champs sont ceux de l'API, les valeurs (codes, dates, statuts) dépendent du catalogue du moment.
 import { API_RULE } from './rate-limit';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './api-v1/params';
+import { MCP_RULE } from './rate-limit';
+import { MCP_PATH } from './mcp/protocol';
+import { MCP_MAX_BODY_BYTES } from './mcp/endpoint';
+import { MCP_DEFAULT_LIMIT, MCP_MAX_LIMIT } from './mcp/tools';
 
 export const API_BASE_PATH = '/api/v1';
 
@@ -49,7 +53,7 @@ export const COUPON_FIELDS: { name: string; meaning: string }[] = [
   { name: 'expiresOn / expired', meaning: 'La date de fin donnée par le créateur, et si elle est passée.' },
   { name: 'source', meaning: 'La vidéo, le post ou l’épisode d’où vient le code : lien, titre, plateforme.' },
   { name: 'creator / origin', meaning: 'Le créateur crédité (null pour un code trouvé par Merkod) et l’origine du code.' },
-  { name: 'conditions', meaning: 'Toujours null pour l’instant : inconnues, ce qui ne veut pas dire « sans condition ».' },
+  { name: 'conditions', meaning: 'Un objet (nouveaux clients, achat minimum, pays, type de réduction) quand Merkod connaît des conditions, sinon null : inconnues. Dans l’objet, un champ null est inconnu. Jamais « sans condition ».' },
   { name: 'url', meaning: 'La page Merkod où le coupon est présenté.' },
 ];
 
@@ -143,6 +147,65 @@ export function apiExamples(base: string): ApiExample[] {
       text: 'Le contrat complet (OpenAPI 3.1) : chemins, paramètres, schémas et erreurs.',
       command: `curl "${root}/api/v1/openapi.json"`,
       response: { openapi: '3.1.0', info: { title: 'API publique Merkod', version: '1.0.0' }, paths: '…' },
+    },
+  ];
+}
+
+export const MCP_LIMITS = {
+  callsPerMinute: MCP_RULE.limit,
+  maxBodyKb: MCP_MAX_BODY_BYTES / 1024,
+  defaultLimit: MCP_DEFAULT_LIMIT,
+  maxLimit: MCP_MAX_LIMIT,
+} as const;
+
+/** Les quatre outils du serveur MCP (noms de lib/mcp/server.ts, vérifiés par le test). */
+export const MCP_TOOLS: { name: string; what: string }[] = [
+  { name: 'search_coupons', what: 'Cherche des codes promo publics (texte, outil, créateur, catégorie, pays, nouveaux clients) : code, réduction, statut, date du dernier contrôle de la source, conditions connues, source et page Merkod.' },
+  { name: 'get_coupon_details', what: 'La fiche complète d’un code à partir de son identifiant (celui renvoyé par search_coupons).' },
+  { name: 'search_tools', what: 'Cherche des outils en ligne : nom, catégorie, site, nombre de codes publics et page Merkod.' },
+  { name: 'search_creators', what: 'Cherche des créateurs qui ont au moins un code public : nom, niveau de vérification, outils, nombre de codes et page Merkod.' },
+];
+
+export type McpExample = { id: string; title: string; text: string; command: string; response: unknown };
+
+const MCP_HEADERS = '-H "content-type: application/json" -H "accept: application/json, text/event-stream"';
+const mcpCommand = (base: string, body: object) => `curl -s "${base.replace(/\/+$/, '')}${MCP_PATH}" ${MCP_HEADERS} \\\n  -d '${JSON.stringify(body)}'`;
+
+/** Exemples JSON-RPC du serveur MCP, exécutés contre un site local ; les réponses sont raccourcies (« … ») là où c’est dit. */
+export function mcpExamples(base: string): McpExample[] {
+  const initialize = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'curl', version: '1' } } };
+  const list = { jsonrpc: '2.0', id: 2, method: 'tools/list' };
+  const call = { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'search_coupons', arguments: { query: 'incogni', limit: 1 } } };
+  return [
+    {
+      id: 'initialize', title: 'Ouvrir la session', text: 'Le client se présente et reçoit les consignes du serveur (extrait : le texte complet est plus long).',
+      command: mcpCommand(base, initialize),
+      response: { result: { protocolVersion: '2025-06-18', capabilities: { tools: { listChanged: true } }, serverInfo: { name: 'merkod', version: '…' },
+        instructions: 'Merkod réunit les codes promo donnés par des créateurs (YouTube, podcasts, Instagram…) pour des outils en ligne. … Lecture seule, aucun compte requis. RÈGLES : ne jamais inventer de code promo, de réduction, de date ni de condition. …' }, jsonrpc: '2.0', id: 1 },
+    },
+    {
+      id: 'tools-list', title: 'Lister les outils', text: 'Les quatre outils, avec leur description et leurs paramètres (extrait : les noms).',
+      command: mcpCommand(base, list),
+      response: { result: { tools: MCP_TOOLS.map(tool => ({ name: tool.name, description: '…', inputSchema: '…' })) }, jsonrpc: '2.0', id: 2 },
+    },
+    {
+      id: 'tools-call', title: 'Chercher un code', text: 'Un appel de search_coupons. La réponse a un texte pour l’assistant et les mêmes données en structuredContent (extrait : le texte, sans structuredContent).',
+      command: mcpCommand(base, call),
+      response: { result: { content: [{ type: 'text', text: [
+        '2 code(s) public(s) trouvé(s) (texte « incogni ») ; affichés : 1 (suite : cursor « bzox »).',
+        'Conditions connues pour 0 de ces 1 code(s). Les conditions (pays, nouveaux clients, achat minimum) sont encore inconnues pour la plupart des codes : « inconnu » ne veut jamais dire « sans condition ».',
+        '…',
+        '1. "Incogni" — "60 % sur l’offre annuelle"',
+        '   Code : "PAD60"',
+        '   Statut : verified (« Source vérifiée »)',
+        '   Source vérifiée par Merkod le : date inconnue',
+        '   Conditions : inconnues (Merkod ne les a pas encore renseignées pour ce code)',
+        '   Fin de l\'offre : non indiquée par le créateur',
+        '   Source ("youtube", donné par "Phones And Drones") : "I Tried Incogni... Here\'s Why It\'s the BEST Privacy Service in 2026!" — "https://www.youtube.com/watch?v=qpiMa48N7s0"',
+        '   Page Merkod : https://merkod.com/tools/incogni',
+        '',
+        'Ne rien inventer : ne donne que les codes, réductions, dates et conditions ci-dessus, et renvoie le lien de la page Merkod.',
+      ].join('\n') }], structuredContent: '…' }, jsonrpc: '2.0', id: 3 },
     },
   ];
 }
