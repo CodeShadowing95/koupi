@@ -81,12 +81,12 @@ describe('faits du volet « Pourquoi on y croit » dans le catalogue', () => {
     for (const secret of ['NOTE PRIVEE', 'EXTRAIT SECRET', 'HASH-SECRET', 'TEXTE LIBRE', 'Signalé par 3 adresses', 'claude-haiku', '4200', 'costUsd']) expect(everything).not.toContain(secret);
   });
 
-  it('ajoute deux requêtes groupées, quel que soit le nombre de codes', async () => {
+  it('ajoute UNE seule requête groupée, quel que soit le nombre de codes', async () => {
     queries = [];
     await loadCatalog(db, { now: NOW });
     const mine = queries.filter(sql => /verification_checks|code_reports/.test(sql));
-    expect(mine).toHaveLength(2);
-    expect(mine.every(sql => /group by/i.test(sql))).toBe(true);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatch(/group by/i);
   });
 
   it('ne lit rien de plus pour l’admin, qui n’affiche pas le volet', async () => {

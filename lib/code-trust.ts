@@ -49,7 +49,7 @@ export function trustRows(code: TrustInput): TrustRow[] {
   }
 
   const checked = frenchDay(code.trust?.sourceCheckedAt);
-  if (checked) rows.push({ key: 'check', label: 'Analyse de la source', text: code.trust?.sourceCheckedWithAi ? `Source relue le ${checked}, avec l’aide de l’IA` : `Source relue le ${checked}, par les contrôles automatiques` });
+  if (checked) rows.push({ key: 'check', label: 'Analyse de la source', text: code.trust?.sourceCheckedWithAi ? `Source relue le ${checked}, avec l’aide de l’IA` : `Dernière analyse automatique de la source le ${checked}` });
 
   const feedback = feedbackSentence(code.feedback);
   if (feedback) rows.push({ key: 'feedback', label: `Retours (${FEEDBACK_DAYS} jours)`, text: feedback });
@@ -66,26 +66,30 @@ export function trustRows(code: TrustInput): TrustRow[] {
 export const TRUST_SUMMARY = 'Voici ce que Merkod sait de ce code';
 export const TRUST_NOTE = 'Ces lignes disent ce que Merkod a vu, pas ce qui arrivera à ton achat : une offre peut changer ou s’arrêter sans prévenir.';
 
-export type CheckRow = { codeId: string; at: Date | string; aiAt: Date | string | null };
-export type ReportRow = { codeId: string; at: Date | string };
+type TrustLine = { kind: string; code_id: string; at: Date | string | null; ai_at: Date | string | null };
+/** Résultat brut de la requête groupée du catalogue : un tableau (PGlite) ou { rows } (Neon). */
+export type TrustQueryResult = TrustLine[] | { rows: TrustLine[] };
 
-const time = (value: Date | string) => new Date(value).getTime();
+const time = (value: Date | string | null) => (value === null ? Number.NaN : new Date(value).getTime());
 const iso = (value: Date | string) => new Date(value).toISOString();
 
 /**
- * Regroupe, par code, les lignes de la requête groupée du catalogue (dernière analyse, dernier signalement à traiter).
- * L'IA est annoncée seulement si la DERNIÈRE analyse l'a utilisée. Un code sans fait n'a pas d'entrée.
+ * Regroupe, par code, les lignes de la requête groupée du catalogue (« check » : dernière analyse de la source,
+ * « report » : dernier signalement à traiter). L'IA est annoncée seulement si la DERNIÈRE analyse l'a utilisée.
+ * Un code sans fait n'a pas d'entrée.
  */
-export function buildTrustFacts(checks: CheckRow[], reports: ReportRow[]): Map<string, CodeTrust> {
+export function buildTrustFacts(result: TrustQueryResult): Map<string, CodeTrust> {
+  const lines = Array.isArray(result) ? result : result.rows;
   const facts = new Map<string, CodeTrust>();
-  for (const row of checks) {
-    if (!Number.isFinite(time(row.at))) continue;
-    const aiHelped = row.aiAt !== null && time(row.aiAt) === time(row.at);
-    facts.set(row.codeId, { ...facts.get(row.codeId), sourceCheckedAt: iso(row.at), sourceCheckedWithAi: aiHelped });
-  }
-  for (const row of reports) {
-    if (!Number.isFinite(time(row.at))) continue;
-    facts.set(row.codeId, { ...facts.get(row.codeId), reportedAt: iso(row.at) });
+  for (const line of lines) {
+    if (!Number.isFinite(time(line.at))) continue;
+    const at = line.at as Date | string;
+    if (line.kind === 'check') {
+      const aiHelped = line.ai_at !== null && time(line.ai_at) === time(at);
+      facts.set(line.code_id, { ...facts.get(line.code_id), sourceCheckedAt: iso(at), sourceCheckedWithAi: aiHelped });
+    } else if (line.kind === 'report') {
+      facts.set(line.code_id, { ...facts.get(line.code_id), reportedAt: iso(at) });
+    }
   }
   return facts;
 }

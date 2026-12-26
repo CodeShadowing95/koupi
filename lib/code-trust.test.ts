@@ -49,7 +49,7 @@ describe('trustRows', () => {
     const withAi = trustRows({ ...base, trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true } }).find(row => row.key === 'check');
     const without = trustRows({ ...base, trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: false } }).find(row => row.key === 'check');
     expect(withAi?.text).toBe('Source relue le 3 avril 2026, avec l’aide de l’IA');
-    expect(without?.text).toBe('Source relue le 3 avril 2026, par les contrôles automatiques');
+    expect(without?.text).toBe('Dernière analyse automatique de la source le 3 avril 2026');
     expect(without?.text).not.toMatch(/IA/);
   });
 
@@ -97,25 +97,30 @@ describe('trustRows', () => {
 });
 
 describe('buildTrustFacts', () => {
+  const check = (codeId: string, at: string, aiAt: string | null) => ({ kind: 'check', code_id: codeId, at: new Date(at), ai_at: aiAt ? new Date(aiAt) : null });
   it('annonce l’IA seulement si la dernière analyse l’a utilisée', () => {
     const facts = buildTrustFacts([
-      { codeId: 'a', at: new Date('2026-04-03T08:00:00Z'), aiAt: new Date('2026-04-03T08:00:00Z') },
-      { codeId: 'b', at: new Date('2026-04-03T08:00:00Z'), aiAt: new Date('2026-02-01T08:00:00Z') },
-      { codeId: 'c', at: new Date('2026-04-03T08:00:00Z'), aiAt: null },
-    ], []);
+      check('a', '2026-04-03T08:00:00Z', '2026-04-03T08:00:00Z'),
+      check('b', '2026-04-03T08:00:00Z', '2026-02-01T08:00:00Z'),
+      check('c', '2026-04-03T08:00:00Z', null),
+    ]);
     expect(facts.get('a')).toEqual({ sourceCheckedAt: '2026-04-03T08:00:00.000Z', sourceCheckedWithAi: true });
     expect(facts.get('b')?.sourceCheckedWithAi).toBe(false);
     expect(facts.get('c')?.sourceCheckedWithAi).toBe(false);
   });
 
   it('fusionne analyse et signalement d’un même code, sans entrée pour les autres', () => {
-    const facts = buildTrustFacts([{ codeId: 'a', at: '2026-04-03T08:00:00Z', aiAt: null }], [{ codeId: 'a', at: '2026-04-04T08:00:00Z' }, { codeId: 'z', at: '2026-04-05T08:00:00Z' }]);
+    const facts = buildTrustFacts({ rows: [
+      { kind: 'check', code_id: 'a', at: '2026-04-03T08:00:00Z', ai_at: null },
+      { kind: 'report', code_id: 'a', at: '2026-04-04T08:00:00Z', ai_at: null },
+      { kind: 'report', code_id: 'z', at: '2026-04-05T08:00:00Z', ai_at: null },
+    ] });
     expect(facts.get('a')).toEqual({ sourceCheckedAt: '2026-04-03T08:00:00.000Z', sourceCheckedWithAi: false, reportedAt: '2026-04-04T08:00:00.000Z' });
     expect(facts.get('z')).toEqual({ reportedAt: '2026-04-05T08:00:00.000Z' });
     expect(facts.has('q')).toBe(false);
   });
 
-  it('ignore une date illisible', () => {
-    expect(buildTrustFacts([{ codeId: 'a', at: 'nope', aiAt: null }], [{ codeId: 'a', at: 'nope' }]).size).toBe(0);
+  it('ignore une date illisible ou un type de ligne inconnu', () => {
+    expect(buildTrustFacts([{ kind: 'check', code_id: 'a', at: 'nope', ai_at: null }, { kind: 'report', code_id: 'a', at: null, ai_at: null }, { kind: 'other', code_id: 'b', at: new Date(), ai_at: null }]).size).toBe(0);
   });
 });

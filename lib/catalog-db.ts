@@ -10,7 +10,7 @@ import { DEFAULT_UNIVERSE } from './universes';
 import { isMerkodFoundSlug } from './merkod-found';
 import { conditionsFromRow, hasConditions } from './code-conditions';
 import { aggregateFeedback, FEEDBACK_DAYS, feedbackSinceDay } from './recent-feedback';
-import { buildTrustFacts } from './code-trust';
+import { buildTrustFacts, type TrustQueryResult } from './code-trust';
 
 function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'> {
   return level === 'checked' || level === 'verified' ? { creatorLevel: level } : {};
@@ -20,7 +20,7 @@ export function defaultDescription(name: string) { return `Les codes promo donn�
 
 /** includeArchived : l'admin voit aussi les codes archivés (pour les restaurer). Le site, jamais. */
 export async function loadCatalog(db: Db, options: { includeArchived?: boolean; now?: Date } = {}): Promise<Catalog> {
-  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows, feedbackRows, checkRows, reportRows] = await Promise.all([
+  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows, feedbackRows, trustRows] = await Promise.all([
     db.select().from(categoriesTable).orderBy(asc(categoriesTable.createdAt), asc(categoriesTable.name)),
     db.select().from(toolsTable).where(isNull(toolsTable.archivedAt)),
     db.select({ code: codesTable, tool: { name: toolsTable.name, slug: toolsTable.slug }, creator: { name: creatorsTable.name, slug: creatorsTable.slug } })
@@ -35,20 +35,17 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean; 
     db.select({ metric: dailyCounters.metric, key: dailyCounters.key, count: sql<number>`sum(${dailyCounters.count})::int` }).from(dailyCounters)
       .where(and(inArray(dailyCounters.metric, ['vote_up', 'vote_down']), gte(dailyCounters.day, feedbackSinceDay(options.now ?? new Date()))))
       .groupBy(dailyCounters.metric, dailyCounters.key),
-    // « Pourquoi on y croit » : deux autres requêtes groupées (jamais une par code), seulement des dates. L'admin n'affiche pas ce volet.
-    // Dernière analyse de la source de chaque code, et dernière analyse qui a utilisé l'IA (le modèle n'est renseigné que si l'IA a servi).
-    options.includeArchived ? Promise.resolve([]) : db.select({
-      codeId: sql<string>`${verificationChecks.codeId}`,
-      at: sql<Date>`max(${verificationChecks.createdAt})`.mapWith(verificationChecks.createdAt),
-      aiAt: sql<Date | null>`max(${verificationChecks.createdAt}) filter (where ${verificationChecks.model} is not null)`.mapWith(verificationChecks.createdAt),
-    }).from(verificationChecks).where(sql`${verificationChecks.codeId} is not null`).groupBy(verificationChecks.codeId),
-    // Dernier signalement encore à traiter des 30 derniers jours, par code : la date seulement, ni motif, ni note, ni IP.
-    options.includeArchived ? Promise.resolve([]) : db.select({
-      codeId: codeReports.codeId,
-      at: sql<Date>`max(${codeReports.createdAt})`.mapWith(codeReports.createdAt),
-    }).from(codeReports).where(and(eq(codeReports.status, 'new'), gte(codeReports.createdAt, new Date((options.now ?? new Date()).getTime() - FEEDBACK_DAYS * 86_400_000)))).groupBy(codeReports.codeId),
+    // « Pourquoi on y croit » : UNE requête groupée pour tous les codes (jamais une par code), seulement des dates. L'admin n'affiche pas ce volet.
+    // « check » : dernière analyse de la source, et dernière analyse qui a utilisé l'IA (le modèle n'est renseigné que si l'IA a servi).
+    // « report » : dernier signalement encore à traiter des 30 derniers jours (la date seulement : ni motif, ni note, ni IP).
+    options.includeArchived ? Promise.resolve([]) : db.execute(sql`
+      select 'check' as kind, code_id::text as code_id, max(created_at) as at, max(created_at) filter (where model is not null) as ai_at
+        from ${verificationChecks} where code_id is not null group by code_id
+      union all
+      select 'report', code_id::text, max(created_at), null::timestamptz
+        from ${codeReports} where status = 'new' and created_at >= ${new Date((options.now ?? new Date()).getTime() - FEEDBACK_DAYS * 86_400_000).toISOString()}::timestamptz group by code_id`),
   ]);
-  const trustOf = buildTrustFacts(checkRows, reportRows);
+  const trustOf = buildTrustFacts(trustRows as TrustQueryResult);
   const feedbackOf = aggregateFeedback(feedbackRows);
   // Univers de chaque outil : celui de la famille de sa catégorie, « Outils en ligne » sans famille.
   const universeOfFamily = new Map(familyRows.map(row => [row.slug, row.universe]));
