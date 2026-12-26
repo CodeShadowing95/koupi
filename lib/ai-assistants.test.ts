@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { API_LIMITS, API_ROUTES, COUPON_FIELDS, NEVER_RETURNED, apiExamples } from './ai-assistants';
+import { API_LIMITS, API_ROUTES, COUPON_FIELDS, MCP_LIMITS, MCP_TOOLS, NEVER_RETURNED, apiExamples, mcpExamples } from './ai-assistants';
+import { MCP_RULE } from './rate-limit';
+import { MCP_MAX_BODY_BYTES } from './mcp/endpoint';
+import { MCP_DEFAULT_LIMIT, MCP_MAX_LIMIT } from './mcp/tools';
 import { openApiDocument } from './api-v1/openapi';
 import { sitemapEntries } from './seo';
 import { routes } from './routes';
@@ -55,6 +58,28 @@ describe('apiExamples', () => {
   });
 });
 
+describe('serveur MCP', () => {
+  const server = readFileSync(path.join(process.cwd(), 'lib', 'mcp', 'server.ts'), 'utf8');
+
+  it('décrit exactement les outils enregistrés par le serveur', () => {
+    const registered = [...server.matchAll(/registerTool\('(\w+)'/g)].map(match => match[1]);
+    expect(MCP_TOOLS.map(tool => tool.name)).toEqual(registered);
+  });
+
+  it('fabrique des commandes curl JSON-RPC avec les en-têtes exigés', () => {
+    const examples = mcpExamples(`${base}/`);
+    expect(examples.map(example => example.id)).toEqual(['initialize', 'tools-list', 'tools-call']);
+    for (const example of examples) {
+      expect(example.command).toContain(`curl -s "${base}/api/mcp"`);
+      expect(example.command).toContain('content-type: application/json');
+      expect(example.command).toContain('accept: application/json, text/event-stream');
+      const body = JSON.parse(example.command.slice(example.command.indexOf("-d '") + 4, -1));
+      expect(body.jsonrpc).toBe('2.0');
+    }
+    expect(mcpExamples(base)[2].command).toContain('"name":"search_coupons"');
+  });
+});
+
 describe('page /for-ai', () => {
   const dir = path.join(process.cwd(), 'app', '(site)', 'for-ai');
   const sources = readdirSync(dir).map(file => readFileSync(path.join(dir, file), 'utf8'));
@@ -64,8 +89,17 @@ describe('page /for-ai', () => {
     expect(NEVER_RETURNED.join(' ')).toMatch(/e-mail/);
   });
 
-  it('ne documente aucun serveur MCP et n’annonce rien (« bientôt »)', () => {
-    for (const source of sources) expect(source).not.toMatch(/\bMCP\b|bientôt|prochainement/i);
+  it('n’annonce rien (« bientôt »)', () => {
+    for (const source of sources) expect(source).not.toMatch(/bientôt|prochainement/i);
+  });
+
+  it('a une section « Serveur MCP » dont les chiffres viennent du code', () => {
+    const page = sources.join('\n');
+    expect(page).toContain('title="Serveur MCP"');
+    expect(page).toContain('<McpServer base={base} />');
+    expect(page).toMatch(/MCP_LIMITS\.callsPerMinute/);
+    expect(MCP_LIMITS).toEqual({ callsPerMinute: MCP_RULE.limit, maxBodyKb: MCP_MAX_BODY_BYTES / 1024, defaultLimit: MCP_DEFAULT_LIMIT, maxLimit: MCP_MAX_LIMIT });
+    expect(page).not.toMatch(/\b(60|64|20) (requêtes|Ko)/);
   });
 
   it('est dans le sitemap et dans les routes', () => {
