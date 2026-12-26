@@ -7,6 +7,7 @@ import { FLAG_MAX_SUCCESS, FLAG_MIN_VOTES, RETEST_DAYS, TARGETS } from '@/lib/ad
 import { CLEAR_SCORE, CREATOR_LEVEL_LABELS, MIN_RATINGS, MIN_SUBSCRIBERS, REJECT_BELOW } from '@/lib/verification';
 import { FIRST_READ_DAYS } from '@/lib/podcast-read';
 import { ADMIN_EXPIRY_DAYS } from '@/lib/code-expiry';
+import { QUALITY_SEARCH_DAYS, QUALITY_TOP_SEARCHES } from '@/lib/catalog-quality';
 import { SITE_PAGES } from '@/lib/site-pages';
 
 /** Faux bouton : même apparence que dans l'admin, mais rien ne se passe au clic. */
@@ -696,6 +697,16 @@ function Indicateurs() {
         </article>
       </div>
       <Callout tone="tip" title="Le mot « médiane »">La médiane est la valeur du milieu : la moitié des propositions ont été traitées plus vite, l’autre moitié plus lentement. Elle n’est pas faussée par une seule proposition oubliée.</Callout>
+    </Section>
+    <Section id="qualite" title="Le bloc « Qualité du catalogue »">
+      <p>En haut de <Link href="/admin/stats">Statistiques</Link> (onglet Catalogue et audience), quatre tuiles donnent des <b>comptes exacts</b>, avec le nombre et la part des codes publiés. « Publiés » veut dire vérifiés ou à tester, archivés exclus. Sans donnée, la tuile écrit « aucune donnée » : jamais un 0 % inventé.</p>
+      <Legend rows={[
+        { term: `Testés depuis moins de ${RETEST_DAYS} jours`, meaning: <>Codes publiés dont ton dernier test (« ✓ Marche ») date de moins de {RETEST_DAYS} jours. Un code jamais testé ne compte pas. La tuile ouvre <Link href="/admin/codes?status=retest">À retester</Link>, qui liste les codes vérifiés dont le test est plus ancien.</> },
+        { term: 'Expirés encore publiés', meaning: <>Codes publiés dont la date de fin est passée : un visiteur peut encore les voir. La tuile ouvre <Link href="/admin/codes?status=expired">Expirés</Link>, qui montre aussi les codes en attente : son total peut être un peu plus grand.</> },
+        { term: 'Sans date de fin', meaning: 'Codes publiés sans « Valable jusqu’au ». Ce n’est pas une erreur : la plupart des codes de créateurs n’en ont pas. Le chiffre dit seulement combien de codes ne préviendront jamais d’eux-mêmes qu’ils expirent. Pas de liste filtrée pour l’instant.' },
+        { term: 'Recherches sans résultat', meaning: `Total des recherches de visiteurs qui n’ont rien trouvé sur les ${QUALITY_SEARCH_DAYS} derniers jours, puis les ${QUALITY_TOP_SEARCHES} plus fréquentes. Chacune propose « Ajouter cet outil », ou « Déjà ajouté » si l’outil existe depuis. Ce total compte des recherches, pas des visiteurs. Si la lecture échoue, la tuile affiche « inconnue ».` },
+      ]} />
+      <Callout tone="tip">Si une tuile affiche « aucune donnée », c’est qu’il n’y a rien à mesurer (aucun code publié, ou aucune recherche vide comptée), pas que tout va bien.</Callout>
     </Section>
     <Section id="accueil" title="Le haut de l’accueil : urgent, nouveautés, conseil">
       <p>Sous « Bonjour », la ligne <b>Depuis ta dernière visite</b> résume ce qui est arrivé depuis ta visite précédente : codes trouvés, propositions reçues, copies et avis des visiteurs. Chaque chiffre ouvre la bonne page. La date de ta dernière visite est gardée dans ce navigateur seulement : sur un autre ordinateur, la ligne repart de zéro.</p>
