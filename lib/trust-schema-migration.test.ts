@@ -1,6 +1,6 @@
 // La migration 0036 (ADR-0052) s'applique sur une base vide comme sur une base qui a déjà des codes,
 // et les codes existants gardent des conditions nulles (« inconnu »).
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -31,7 +31,10 @@ describe('migration 0036 : signalements et conditions des codes', { timeout: 60_
 
   it('s’applique sur une base qui a déjà des codes, qui gardent des conditions nulles', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'merkod-migrations-'));
-    cpSync('db/migrations', folder, { recursive: true });
+    // Le migrateur ne lit que le journal et les .sql : inutile de copier les instantanés.
+    mkdirSync(join(folder, 'meta'));
+    for (const name of readdirSync('db/migrations').filter(file => file.endsWith('.sql'))) copyFileSync(join('db/migrations', name), join(folder, name));
+    copyFileSync('db/migrations/meta/_journal.json', join(folder, 'meta', '_journal.json'));
     const journalPath = join(folder, 'meta', '_journal.json');
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
     const full = JSON.stringify(journal);
@@ -51,6 +54,7 @@ describe('migration 0036 : signalements et conditions des codes', { timeout: 60_
     expect(row.minPurchase).toBeNull();
     expect(row.countries).toBeNull();
     expect(row.discountKind).toBeNull();
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it('refuse les valeurs hors liste et accepte les nouvelles mesures', async () => {
