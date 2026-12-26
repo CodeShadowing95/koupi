@@ -31,6 +31,7 @@ export function SiteFooter({ logoDev = false }: { logoDev?: boolean }) {
               <SiteLinkItem href={routes.about}>Présentation</SiteLinkItem>
               <SiteLinkItem href={routes.feedback}>Ton avis</SiteLinkItem>
               <SiteLinkItem href={routes.transparency}>Transparence</SiteLinkItem>
+              <SiteLinkItem href={routes.forAi}>Pour les assistants IA</SiteLinkItem>
               <SiteLinkItem href={routes.legal}>Mentions légales</SiteLinkItem>
               <SiteLinkItem href={routes.privacy}>Confidentialité</SiteLinkItem>
             </ul>

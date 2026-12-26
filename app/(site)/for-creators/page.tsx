@@ -97,7 +97,8 @@ export default async function ForCreators({ searchParams }: { searchParams: Prom
         <ul className="k-fc-perks" aria-label="Ce que tu y gagnes">
           <li><span aria-hidden="true">01</span><div><b>Tes copies, code par code</b><p>Chaque mois, combien de personnes ont copié chacun de tes codes.</p></div></li>
           <li><span aria-hidden="true">02</span><div><b>Une page vérifiée à ton nom</b><p>La coche « Créateur vérifié » et un lien unique à mettre dans tes descriptions.</p></div></li>
-          <li><span aria-hidden="true">03</span><div><b>Gratuit, sans engagement</b><p>Pas de mot de passe, pas de carte bancaire. Tu pars quand tu veux.</p></div></li>
+          <li><span aria-hidden="true">03</span><div><b>Lisible par les assistants IA</b><p>Tes codes sont aussi dans l’<Link href={routes.forAi}>API publique de Merkod</Link>, avec ton nom et ta source. Un assistant qui l’utilise peut les citer : rien n’est garanti.</p></div></li>
+          <li><span aria-hidden="true">04</span><div><b>Gratuit, sans engagement</b><p>Pas de mot de passe, pas de carte bancaire. Tu pars quand tu veux.</p></div></li>
         </ul>
       </div>
     </main>
