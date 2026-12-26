@@ -5,7 +5,7 @@ import { isPublic, type Code } from '@/lib/data';
 import { getCatalog, getCreatorFacts, getCreatorProfile, getMediaMap } from '@/lib/catalog-server';
 import { creatorCategories } from '@/lib/creator-profile';
 import { creatorDescription, formatCopies } from '@/lib/creator-page';
-import { splitExpired } from '@/lib/code-expiry';
+import { isExpired, splitExpired } from '@/lib/code-expiry';
 import { routes } from '@/lib/routes';
 import { creatorSlug, plural } from '@/lib/ui';
 import { CreatorAvatar } from '@/components/site/creator-avatar';
@@ -59,7 +59,7 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
   const votes = workedVotes(creatorCodes);
   const accounts = profile?.accounts ?? [];
   return (
-    <ExploreShell codes={codes.filter(isPublic)} tools={tools} families={families} now={Date.now()} active={{ kind: 'creator', slug: match.creatorSlug }} skipLabel="Aller à ses codes">
+    <ExploreShell codes={codes.filter(code => isPublic(code) && !isExpired(code.expiresOn))} tools={tools} families={families} now={Date.now()} active={{ kind: 'creator', slug: match.creatorSlug }} skipLabel="Aller à ses codes">
       <main className="k-ex-feed k-ex-page" id="contenu">
         <JsonLd data={creatorProfileLd({ name: creator, path: routes.creator(match.creatorSlug), bio: profile?.bio, accounts: accounts.map(account => account.url), image: media.avatars[creator] }, siteUrl())} />
         {/* En-tête façon chaîne : bandeau papier, photo, nom, l'essentiel en une ligne, ses comptes. Le reste se déplie. */}

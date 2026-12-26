@@ -74,6 +74,26 @@ describe('isExpired', () => {
   });
 });
 
+describe('isExpired autour des changements d’heure', () => {
+  it('fin mars (passage à l’heure d’été, UTC+2 dès le 29 mars 2026)', () => {
+    // 22h30 UTC le 28 mars = 23h30 à Paris (heure d'hiver) : le 28 n'est pas fini.
+    expect(isExpired('2026-03-28', new Date('2026-03-28T22:30:00Z'))).toBe(false);
+    // 23h30 UTC le 28 mars = 0h30 à Paris le 29 : le 28 est fini.
+    expect(isExpired('2026-03-28', new Date('2026-03-28T23:30:00Z'))).toBe(true);
+    // 22h30 UTC le 29 mars = 0h30 à Paris le 30 (heure d'été) : le 29 est fini.
+    expect(isExpired('2026-03-29', new Date('2026-03-29T22:30:00Z'))).toBe(true);
+    expect(isExpired('2026-03-29', new Date('2026-03-29T21:30:00Z'))).toBe(false);
+  });
+  it('fin octobre (retour à l’heure d’hiver, UTC+1 dès le 25 octobre 2026)', () => {
+    // 22h30 UTC le 24 octobre = 0h30 à Paris le 25 (heure d'été) : le 24 est fini.
+    expect(isExpired('2026-10-24', new Date('2026-10-24T22:30:00Z'))).toBe(true);
+    expect(isExpired('2026-10-24', new Date('2026-10-24T21:30:00Z'))).toBe(false);
+    // Le 25 dure 25 h : à 23h30 UTC le 25 il est 0h30 le 26 à Paris, mais à 22h30 UTC il est 23h30, pas fini.
+    expect(isExpired('2026-10-25', new Date('2026-10-25T22:30:00Z'))).toBe(false);
+    expect(isExpired('2026-10-25', new Date('2026-10-25T23:30:00Z'))).toBe(true);
+  });
+});
+
 describe('splitExpired', () => {
   const list = [
     { id: 'a', expiresOn: null },
