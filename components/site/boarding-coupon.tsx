@@ -18,6 +18,7 @@ import { ReportButton } from '@/components/site/report-button';
 import { CodeMenu } from '@/components/site/code-menu';
 import { CreatorMark } from '@/components/site/creator-mark';
 import { ConditionTags } from '@/components/site/condition-tags';
+import { CodeTrust } from '@/components/site/code-trust';
 import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
 import { feedbackSentence } from '@/lib/recent-feedback';
 
@@ -119,6 +120,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
           <ConditionTags code={code} />
         </p>
         {feedbackSentence(code.feedback) && <p className="k-pass-feedback">{feedbackSentence(code.feedback)}</p>}
+        <CodeTrust code={code} />
           </>}
       </div>
 

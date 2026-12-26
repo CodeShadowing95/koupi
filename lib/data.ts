@@ -3,6 +3,7 @@
 import type { CreatorLevel } from './verification';
 import type { CodeOrigin } from './code-origin';
 import type { CodeConditions } from './code-conditions';
+import type { CodeTrust } from './code-trust';
 import { isExpired } from './code-expiry';
 import { EXACT, foldText, matchScore } from './fuzzy-search';
 
@@ -50,6 +51,8 @@ export type Code = {
   universe?: string;
   /** Conditions connues du code (ADR-0052). Absent tant qu'aucune n'est renseignée : « inconnu » n'est jamais « sans condition ». */
   conditions?: CodeConditions;
+  /** Faits dérivés pour le volet « Pourquoi on y croit » (lib/code-trust.ts) : dernière analyse de la source et signalement récent. Jamais de notes ni d'identifiants. */
+  trust?: CodeTrust;
 };
 export type Catalog = {
   categories: Category[];
