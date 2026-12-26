@@ -16,7 +16,7 @@ import { parisDate } from '@/lib/paris-date';
 
 
 const actionLabel: Record<string, string> = { approved: 'validée', rejected: 'refusée', duplicate: 'marquée en doublon', new: 'remise à traiter' };
-const codeActionLabel: Record<string, string> = { create: 'ajouté', edit: 'modifié', verify: 'vérifié : il marche', reject: 'rejeté : il ne marche pas', to_test: 'publié à tester', pending: 'mis en attente', archive: 'archivé', restore: 'restauré' };
+const codeActionLabel: Record<string, string> = { create: 'ajouté', edit: 'modifié', verify: 'source vérifiée', reject: 'rejeté : il ne marche pas', to_test: 'publié à tester', pending: 'mis en attente', archive: 'archivé', restore: 'restauré' };
 const dotStatus: Record<string, string> = { verified: 'approved', to_test: 'new', pending: 'new' };
 
 function useInsights() {
@@ -140,7 +140,7 @@ export function DashboardView({ catalog, urgent, nowIso }: { catalog: Catalog; u
   const pipeline = [
     { label: 'En attente', hint: 'pas publié', value: stats.counts.pending, color: 'var(--st-pending)' },
     { label: 'À tester', hint: 'visible', value: stats.counts.to_test, color: 'var(--st-test)' },
-    { label: 'Vérifié', hint: 'visible', value: stats.counts.verified, color: 'var(--st-ok)' },
+    { label: 'Source vérifiée', hint: 'visible', value: stats.counts.verified, color: 'var(--st-ok)' },
     { label: 'Rejeté', hint: 'masqué', value: stats.counts.rejected, color: 'var(--st-rejected)' },
   ];
   return (
@@ -214,7 +214,7 @@ export function DashboardView({ catalog, urgent, nowIso }: { catalog: Catalog; u
           <div className="adm-col">
           <section className="adm-panel" aria-labelledby="pipeline-title">
             <h2 id="pipeline-title">Le parcours des {stats.total} codes</h2>
-            <p className="adm-panel-sub" style={{ fontSize: 13 }}>Chaque code avance de haut en bas. Le but : en avoir le plus possible en « Vérifié ».</p>
+            <p className="adm-panel-sub" style={{ fontSize: 13 }}>Chaque code avance de haut en bas. Le but : en avoir le plus possible en « Source vérifiée ».</p>
             {pipeline.map(step => (
               <div className="adm-bar-row" key={step.label}>
                 <div className="adm-bar-row-head"><span>{step.label} <span>· {step.hint}</span></span><b>{step.value}</b></div>
@@ -237,7 +237,7 @@ export function DashboardView({ catalog, urgent, nowIso }: { catalog: Catalog; u
               targetLabel={`Objectif lancement : ${TARGETS.coverage} %`} tone={coverageOk ? 'ok' : 'neutral'}>
               Part des outils suivis qui ont au moins un code visible. Un visiteur qui cherche un outil sans code repart les mains vides.
             </Kpi>
-            <Kpi label="Codes vérifiés" value={`${stats.verifiedRate ?? 0} %`} detail={`${stats.counts.verified} / ${stats.published} publiés`} rate={stats.verifiedRate} target={TARGETS.verified}
+            <Kpi label="Sources vérifiées" value={`${stats.verifiedRate ?? 0} %`} detail={`${stats.counts.verified} / ${stats.published} publiés`} rate={stats.verifiedRate} target={TARGETS.verified}
               targetLabel={`Objectif : ${TARGETS.verified} %`} tone={verifiedOk ? 'ok' : 'bad'} note={verifiedOk ? `Objectif de ${TARGETS.verified} % atteint` : `Sous l’objectif de ${TARGETS.verified} %`}>
               Ta promesse, c’est des codes qui marchent. Plus ce chiffre est haut, plus le site inspire confiance.
             </Kpi>

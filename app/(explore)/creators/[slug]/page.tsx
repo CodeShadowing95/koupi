@@ -123,7 +123,7 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
         {/* Les chiffres qui comptent pour décider : combien de codes, combien vérifiés par Merkod, les votes « ça marche ». */}
         <dl className="k-chan-stats">
           <div><dt>Codes actifs</dt><dd>{active.length}</dd></div>
-          <div><dt>Vérifiés par Merkod</dt><dd>{verified}</dd></div>
+          <div><dt>Codes à source vérifiée par Merkod</dt><dd>{verified}</dd></div>
           <div><dt>Votes « ça marche »</dt><dd>{votes}</dd></div>
           <div><dt>Copies ce mois-ci</dt><dd>{formatCopies(copies)}</dd></div>
         </dl>

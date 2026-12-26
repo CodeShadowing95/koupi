@@ -48,7 +48,7 @@ export function weightedSuccess(codes: Code[]): { rate: number | null; votes: nu
 }
 
 /**
- * Codes visibles que les visiteurs signalent comme ne marchant pas. Un code que l'admin a testé (Vérifié, Testé au
+ * Codes visibles que les visiteurs signalent comme ne marchant pas. Un code que l'admin a testé (Source vérifiée, Testé au
  * paiement) depuis moins de RETEST_DAYS jours n'est plus signalé : son test compte plus que les votes d'avant.
  */
 export function flaggedCodes(codes: Code[], now = new Date()): Code[] {
@@ -151,13 +151,13 @@ export function todos(catalog: CatalogInput, pendingSubmissions: number | null, 
   const stale = staleCodes(catalog.codes, now);
   if (stale.length) list.push({
     id: 'retest', tone: 'warn',
-    title: `Retester ${stale.length} code${stale.length > 1 ? 's' : ''} vérifié${stale.length > 1 ? 's' : ''} : test de plus de ${RETEST_DAYS} jours ou jamais daté`,
-    why: 'Une offre peut changer ou expirer. Un « Vérifié » trop ancien promet quelque chose qu’on ne sait plus.',
+    title: `Retester ${stale.length} code${stale.length > 1 ? 's' : ''} à source vérifiée : test de plus de ${RETEST_DAYS} jours ou jamais daté`,
+    why: 'Une offre peut changer ou expirer. Une « Source vérifiée » trop ancienne promet quelque chose qu’on ne sait plus.',
     cta: 'Voir les codes à retester', href: '/admin/codes?status=retest',
   });
   if (stats.counts.to_test) list.push({
     id: 'to-test', tone: 'warn',
-    title: `Tester ${stats.counts.to_test} code${stats.counts.to_test > 1 ? 's' : ''} visible${stats.counts.to_test > 1 ? 's' : ''} mais jamais vérifié${stats.counts.to_test > 1 ? 's' : ''}`,
+    title: `Tester ${stats.counts.to_test} code${stats.counts.to_test > 1 ? 's' : ''} visible${stats.counts.to_test > 1 ? 's' : ''} mais sans source vérifiée`,
     why: 'Ils sont déjà sur le site. Un code qui échoue fait partir le visiteur : c’est la première cause de perte de confiance.',
     cta: 'Commencer les tests', href: '/admin/codes?status=to_test',
   });

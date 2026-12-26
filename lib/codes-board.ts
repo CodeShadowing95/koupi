@@ -32,7 +32,7 @@ export const DEFAULT_FILTERS: CodeFilters = {
 
 export const TRUSTS: { value: TrustFilter; label: string }[] = [
   { value: 'payment', label: 'Testé au paiement' },
-  { value: 'recent', label: 'Vérifié ces 30 jours' },
+  { value: 'recent', label: 'Source vérifiée ces 30 jours' },
   { value: 'reliable', label: 'Réussite ≥ 80 %' },
 ];
 export const OFFERS: { value: OfferKind; label: string }[] = [
@@ -46,7 +46,7 @@ export const DEADLINES: { value: Exclude<DeadlineFilter, ''>; label: string }[] 
   { value: 'soon', label: 'Expire sous 7 jours' },
   { value: 'none', label: 'Sans date de fin' },
 ];
-const STATUS_LABELS: Record<Exclude<CodeStatusFilter, 'all'>, string> = { verified: 'Vérifiés', to_test: 'À tester' };
+const STATUS_LABELS: Record<Exclude<CodeStatusFilter, 'all'>, string> = { verified: 'Source vérifiée', to_test: 'À tester' };
 
 const DAY = 86_400_000;
 const RECENT_TEST_DAYS = 30;

@@ -118,7 +118,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
   const statusSeries: Series[] = [
     { label: 'En attente', data: [stats.counts.pending], color: '--st-pending' },
     { label: 'À tester', data: [stats.counts.to_test], color: '--st-test' },
-    { label: 'Vérifié', data: [stats.counts.verified], color: '--st-ok' },
+    { label: 'Source vérifiée', data: [stats.counts.verified], color: '--st-ok' },
     { label: 'Rejeté', data: [stats.counts.rejected], color: '--st-rejected' },
   ];
   const statusLabels = ['Codes'];
@@ -152,7 +152,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
   return (
     <>
         <div className="adm-row adm-row-4" style={{ marginTop: 0 }}>
-          <div className="adm-stat-tile"><span>Codes visibles sur le site</span><strong>{stats.visible}</strong><span>{stats.hiddenUniverse > 0 ? `+ ${stats.hiddenUniverse} publiés dans les univers cachés` : `${stats.counts.verified} vérifiés, ${stats.counts.to_test} à tester`}</span></div>
+          <div className="adm-stat-tile"><span>Codes visibles sur le site</span><strong>{stats.visible}</strong><span>{stats.hiddenUniverse > 0 ? `+ ${stats.hiddenUniverse} publiés dans les univers cachés` : `${stats.counts.verified} à source vérifiée, ${stats.counts.to_test} à tester`}</span></div>
           <div className="adm-stat-tile"><span>Outils couverts</span><strong>{stats.coveredTools} <small>/ {stats.tracked}</small></strong><span>au moins un code visible</span></div>
           <div className="adm-stat-tile"><span>Créateurs crédités</span><strong>{stats.creators}</strong><span>avec un code visible</span></div>
           <div className="adm-stat-tile"><span>Votes des visiteurs</span><strong>{stats.success.votes}</strong><span>sur {stats.success.votedCodes} codes</span></div>
@@ -161,7 +161,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
         <div className="adm-row adm-row-2" style={{ gridTemplateColumns: '1fr' }}>
           <ChartCard id="status" title={`État des ${stats.total} codes`}
             table={{ head: ['Statut', 'Codes'], rows: statusSeries.map(item => [item.label, item.data[0]]) }}
-            learn={<>{stats.counts.to_test} codes sont visibles sans avoir été testés, contre {stats.counts.verified} vérifiés. Les tester est ton plus gros levier de confiance.</>}>
+            learn={<>{stats.counts.to_test} codes sont visibles sans avoir été testés, contre {stats.counts.verified} à source vérifiée. Les tester est ton plus gros levier de confiance.</>}>
             <BarChart className="adm-chart adm-chart-short" horizontal stacked labels={statusLabels} series={statusSeries} max={stats.total}
               summary={statusSeries.map(item => `${item.label} ${item.data[0]}`).join(', ')} />
             <Legend series={statusSeries} />
@@ -184,7 +184,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
 
           <ChartCard id="tools" title="Outils avec le plus de codes visibles" sub={`Top ${top.length} sur ${stats.coveredTools} outils couverts`}
             table={{ head: ['Outil', 'Codes visibles'], rows: top.map(item => [item.tool, item.count]) }}
-            learn="Plusieurs codes pour un même outil, c’est bien (le visiteur a le choix), mais un seul code vérifié vaut plus que quatre non testés.">
+            learn="Plusieurs codes pour un même outil, c’est bien (le visiteur a le choix), mais un seul code à source vérifiée vaut plus que quatre non testés.">
             <BarChart className="adm-chart adm-chart-tall" horizontal labels={topLabels} series={topSeries}
               summary={top.map(item => `${item.tool} ${item.count}`).join(', ')} />
           </ChartCard>

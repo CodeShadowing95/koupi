@@ -1,5 +1,5 @@
 // Confiance d'un code sur le site. Deux niveaux de vérification (spec « vérifications assistées ») :
-// « Vérifié » (la source est vérifiée : le code vient bien du créateur) et « Testé au paiement » (la réduction s'applique), daté.
+// « Source vérifiée » (la source est vérifiée : le code vient bien du créateur) et « Testé au paiement » (la réduction s'applique), daté.
 // Le mot est court et sans symbole : la pastille (components/site/trust.tsx) porte le dessin.
 import type { Code } from './data';
 import { expiryOf } from './code-expiry';
@@ -28,8 +28,8 @@ export function codeBadge(code: Pick<Code, 'status' | 'lastTestedAt' | 'paymentT
   if (code.status === 'verified') {
     return {
       tone: 'ok', seal: 'verified',
-      label: `Vérifié${withDate && code.lastTestedAt ? ` le ${day(code.lastTestedAt)}` : ''}`,
-      title: 'Merkod a vérifié que ce code est bien donné par le créateur, dans sa source publique.',
+      label: `Source vérifiée${withDate && code.lastTestedAt ? ` le ${day(code.lastTestedAt)}` : ''}`,
+      title: 'Merkod a vérifié la source : ce code est bien donné par le créateur, dans sa source publique. Cela ne veut pas dire qu’il a été essayé au paiement.',
     };
   }
   return { tone: 'warn', seal: 'to_test', label: 'À tester', title: 'Ce code n’a pas encore été vérifié par Merkod. Les votes disent s’il marche.' };
