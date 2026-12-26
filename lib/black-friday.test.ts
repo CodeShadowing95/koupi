@@ -39,4 +39,9 @@ describe('bestCodesByFamily', () => {
       [null, ['f']],
     ]);
   });
+  it('ignore les codes expirés : un outil sans code actif n’est pas proposé', () => {
+    const list = [code('x', 'nordvpn', { expiresOn: '2026-10-01', success: 99 }), code('y', 'nordvpn', { success: 10 }), code('z', 'surfshark', { expiresOn: '2026-10-01' })];
+    const groups = bestCodesByFamily(list, tools, families, new Date('2026-11-02T10:00:00Z'));
+    expect(groups.flatMap(group => group.picks.map(pick => pick.code.id))).toEqual(['y']);
+  });
 });

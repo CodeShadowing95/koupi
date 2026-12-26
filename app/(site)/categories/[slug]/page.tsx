@@ -1,6 +1,7 @@
 import Link from '@/components/site/site-pages';
 import { notFound } from 'next/navigation';
 import { isPublic } from '@/lib/data';
+import { isExpired } from '@/lib/code-expiry';
 import { getCatalog } from '@/lib/catalog-server';
 import { parseCategoryFilters } from '@/lib/category-browse';
 import { routes } from '@/lib/routes';
@@ -24,7 +25,7 @@ export default async function Category({ params, searchParams }: Props) {
   if (!category) notFound();
   const categoryTools = tools.filter(tool => tool.category === category.name);
   const slugs = categoryTools.map(tool => tool.slug);
-  const categoryCodes = codes.filter(code => isPublic(code) && slugs.includes(code.toolSlug));
+  const categoryCodes = codes.filter(code => isPublic(code) && !isExpired(code.expiresOn) && slugs.includes(code.toolSlug));
   return (
     <main className="k-page">
       <div className="k-wrap">
