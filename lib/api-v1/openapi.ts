@@ -117,7 +117,7 @@ export function openApiDocument(baseUrl: string) {
             creator: nullable({ type: 'object', required: ['slug', 'name', 'level', 'url'], properties: { slug: { type: 'string' }, name: { type: 'string' }, level, url: { type: 'string', format: 'uri' } }, description: 'Le créateur qui a donné le code. null pour un code trouvé par Merkod.' }),
             status: { type: 'string', enum: ['verified', 'to_test'], description: '« verified » : Merkod a vérifié que le code vient bien du créateur. « to_test » : pas encore vérifié, les votes des visiteurs disent s’il marche.' },
             statusLabel: str('Libellé du badge du site, sans date (« Testé au paiement », « À tester »…). Dit « Peut-être expiré » quand la date de fin est passée.'),
-            sourceVerifiedAt: nullable({ type: 'string', format: 'date-time', description: 'Date de vérification de la source. null tant que le code n’est pas vérifié.' }),
+            sourceVerifiedAt: nullable({ type: 'string', format: 'date-time', description: 'Date du dernier contrôle de la source par Merkod. null quand elle est inconnue.' }),
             paymentTestedAt: nullable({ type: 'string', format: 'date-time', description: 'Date du test jusqu’au paiement (la réduction s’appliquait). null : Merkod ne l’a pas fait.' }),
             expiresOn: nullable({ type: 'string', format: 'date', description: 'Date de fin donnée par le créateur. null : le créateur n’en a pas donné.' }),
             expired: { type: 'boolean', description: 'La date de fin est passée. Merkod doit alors revérifier le code.' },

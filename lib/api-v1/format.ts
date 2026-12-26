@@ -20,7 +20,7 @@ export type PublicCoupon = {
   status: 'verified' | 'to_test';
   /** Libellé du badge du site (« Testé au paiement », « À tester »…), sans date. */
   statusLabel: string;
-  /** Date de vérification de la source (le code vient bien du créateur) : null tant que le code n'est pas vérifié. */
+  /** Date du dernier contrôle de la source par Merkod (codes.lastTestedAt, aussi mise à jour par les re-tests) : null quand elle est inconnue. */
   sourceVerifiedAt: string | null;
   /** Date du test jusqu'au paiement (la réduction s'appliquait), null si Merkod ne l'a pas fait. */
   paymentTestedAt: string | null;
