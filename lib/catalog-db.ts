@@ -1,7 +1,7 @@
 // Lecture du catalogue (catégories, outils, codes) depuis la base.
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/db';
-import { categories as categoriesTable, categoryFamilies, codes as codesTable, creatorAccounts, creators as creatorsTable, tools as toolsTable, universes as universesTable, watchedSources } from '@/db/schema';
+import { categories as categoriesTable, categoryFamilies, codes as codesTable, creatorAccounts, creators as creatorsTable, dailyCounters, tools as toolsTable, universes as universesTable, watchedSources } from '@/db/schema';
 import { appleEpisodeRef } from './apple-podcasts';
 import { creatorLevelFromAccounts } from './creator-level';
 import type { CreatorLevel } from './verification';
@@ -9,6 +9,7 @@ import { isPublic, successRate, type Catalog, type Category, type Code, type Fam
 import { DEFAULT_UNIVERSE } from './universes';
 import { isMerkodFoundSlug } from './merkod-found';
 import { conditionsFromRow, hasConditions } from './code-conditions';
+import { aggregateFeedback, feedbackSinceDay } from './recent-feedback';
 
 function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'> {
   return level === 'checked' || level === 'verified' ? { creatorLevel: level } : {};
@@ -17,8 +18,8 @@ function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'>
 export function defaultDescription(name: string) { return `Les codes promo donnés par les créateurs pour ${name}.`; }
 
 /** includeArchived : l'admin voit aussi les codes archivés (pour les restaurer). Le site, jamais. */
-export async function loadCatalog(db: Db, options: { includeArchived?: boolean } = {}): Promise<Catalog> {
-  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows] = await Promise.all([
+export async function loadCatalog(db: Db, options: { includeArchived?: boolean; now?: Date } = {}): Promise<Catalog> {
+  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows, feedbackRows] = await Promise.all([
     db.select().from(categoriesTable).orderBy(asc(categoriesTable.createdAt), asc(categoriesTable.name)),
     db.select().from(toolsTable).where(isNull(toolsTable.archivedAt)),
     db.select({ code: codesTable, tool: { name: toolsTable.name, slug: toolsTable.slug }, creator: { name: creatorsTable.name, slug: creatorsTable.slug } })
@@ -29,7 +30,12 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean }
     db.select({ externalId: watchedSources.externalId, title: watchedSources.title }).from(watchedSources).where(eq(watchedSources.platform, 'podcast')),
     db.select({ slug: categoryFamilies.slug, name: categoryFamilies.name, universe: categoryFamilies.universeSlug }).from(categoryFamilies).orderBy(asc(categoryFamilies.position), asc(categoryFamilies.name)),
     db.select({ slug: universesTable.slug, name: universesTable.name, visible: universesTable.visible }).from(universesTable).orderBy(asc(universesTable.position), asc(universesTable.name)),
+    // Retours des 30 derniers jours : une seule requête groupée pour tous les codes, jamais une par code.
+    db.select({ metric: dailyCounters.metric, key: dailyCounters.key, count: sql<number>`sum(${dailyCounters.count})::int` }).from(dailyCounters)
+      .where(and(inArray(dailyCounters.metric, ['vote_up', 'vote_down']), gte(dailyCounters.day, feedbackSinceDay(options.now ?? new Date()))))
+      .groupBy(dailyCounters.metric, dailyCounters.key),
   ]);
+  const feedbackOf = aggregateFeedback(feedbackRows);
   // Univers de chaque outil : celui de la famille de sa catégorie, « Outils en ligne » sans famille.
   const universeOfFamily = new Map(familyRows.map(row => [row.slug, row.universe]));
   const familyOfCategory = new Map(categoryRows.map(row => [row.slug, row.familySlug]));
@@ -62,6 +68,7 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean }
     ...(code.creatorLink ? { creatorLink: code.creatorLink } : {}),
     votes: code.votesUp + code.votesDown,
     success: successRate(code.votesUp, code.votesDown),
+    ...(feedbackOf.has(code.id) ? { feedback: feedbackOf.get(code.id) } : {}),
     ...(code.note ? { note: code.note } : {}),
     lastTestedAt: code.lastTestedAt?.toISOString() ?? null,
     paymentTestedAt: code.paymentTestedAt?.toISOString() ?? null,

@@ -26,7 +26,7 @@ import { studioExpiry } from '@/lib/code-expiry';
 import { CopiesChart, RosetteRing, StudioShell, type StudioNavItem } from '@/components/site/studio';
 import { StudioSeasonKit } from '@/components/site/studio-season-kit';
 import { currentSeason } from '@/lib/season-banner';
-import { KIT_LABEL, kitCodes, kitDescription, kitImagePath, kitKindForSeason, kitPath, kitYear } from '@/lib/season-kit';
+import { KIT_LABEL, kitAllowed, kitCodes, kitDescription, kitImagePath, kitKindForSeason, kitPath, kitYear } from '@/lib/season-kit';
 
 export const metadata: Metadata = { title: 'Merkod Studio', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -141,7 +141,8 @@ export default async function CreatorStudio({ searchParams }: { searchParams: Pr
   const season = currentSeason(now);
   const kitKind = kitKindForSeason(season);
   // Le catalogue public, comme la page du kit : un code d'un univers masqué n'y apparaît pas.
-  const kitPicks = kitKind ? kitCodes((await getCatalog()).codes.filter(code => code.creatorSlug === creator.slug), now) : [];
+  // Le kit n'est offert qu'aux pages revendiquées (une chaîne prouvée par la bio).
+  const kitPicks = kitKind && kitAllowed(accounts) ? kitCodes((await getCatalog()).codes.filter(code => code.creatorSlug === creator.slug), now) : [];
   const kit = kitKind && season && kitPicks.length ? {
     kind: kitKind,
     label: KIT_LABEL[kitKind],

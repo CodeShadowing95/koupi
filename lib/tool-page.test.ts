@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Code } from './data';
-import { searchableDiscount, sortToolCodes, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle, votesSummary } from './tool-page';
+import { searchableDiscount, sortToolCodes, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle } from './tool-page';
 
 const base: Code = {
   id: '1', tool: 'NordVPN', toolSlug: 'nordvpn', creator: 'Tutorial Stack', creatorSlug: 'tutorial-stack', code: 'YTSTACK',
@@ -40,11 +40,6 @@ describe('fiche outil', () => {
     expect(toolPageDescription('NordVPN', base, 1)).toBe('Code promo NordVPN de Tutorial Stack : 76 % + 4 mois offerts. Source vérifiée par Merkod, reliée à la vidéo d’où vient le code.');
     expect(toolPageDescription('NordVPN', { ...base, status: 'to_test' }, 3)).toBe('Code promo NordVPN de Tutorial Stack : 76 % + 4 mois offerts, et 2 autres codes de créateurs. Chaque code est relié à la vidéo d’où il vient.');
     expect(toolPageDescription('NordVPN', undefined, 0)).toBe('Pas encore de code promo NordVPN donné par un créateur. Tu en connais un ? Propose-le, Merkod le vérifie.');
-  });
-
-  it('résumé des votes : rien sous 3 votes', () => {
-    expect(votesSummary({ votes: 2, success: 100 })).toBeNull();
-    expect(votesSummary({ votes: 7, success: 86 })).toBe('Marche pour 86 % des 7 personnes qui ont voté');
   });
 });
 

@@ -32,6 +32,7 @@ export const ADMIN_PAGES: CommandItem[] = [
   { kind: 'page', label: 'Podcasts suivis', detail: 'Podcasts lus pour trouver des codes', href: '/admin/podcasts', keywords: 'podcast episode audio podcast index' },
   { kind: 'page', label: 'Podcasts candidats', detail: 'Podcasts trouvés chaque lundi dans Podcast Index, à suivre ou écarter', href: '/admin/podcasts?tab=candidats', keywords: 'podcast index candidats decouvrir annuaire' },
   { kind: 'page', label: 'Demandes créateurs', detail: 'C’est ma page, page incorrecte', href: '/admin/createurs/demandes', keywords: 'revendication revendiquer signalement reclamation createur' },
+  { kind: 'page', label: 'Signalements', detail: 'Codes signalés par les visiteurs', href: '/admin/signalements', keywords: 'signaler signale code refuse expire lien casse mauvais createur conditions probleme' },
   { kind: 'page', label: 'Retours', detail: 'Avis des visiteurs', href: '/admin/retours', keywords: 'avis feedback remarques idees problemes suggestions' },
   { kind: 'page', label: 'Outils', detail: 'Catalogue', href: '/admin/outils' },
   { kind: 'page', label: 'Outils à ajouter', detail: 'Codes trouvés pour des outils absents du catalogue', href: '/admin/outils/a-ajouter', keywords: 'suggestions outils manquants nouveaux ajouter' },

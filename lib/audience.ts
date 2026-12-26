@@ -30,12 +30,14 @@ export async function isPublicCode(db: Db, id: string): Promise<boolean> {
 }
 
 /** Vote « ça a marché » ou « ça n'a pas marché ». Renvoie false si le code n'est pas public. */
-export async function recordVote(db: Db, id: string, worked: boolean): Promise<{ up: number; down: number } | null> {
+export async function recordVote(db: Db, id: string, worked: boolean, now = new Date()): Promise<{ up: number; down: number } | null> {
   if (!(await isPublicCode(db, id))) return null;
   const [row] = await db.update(codes)
     .set(worked ? { votesUp: sql`${codes.votesUp} + 1` } : { votesDown: sql`${codes.votesDown} + 1` })
-    .where(eq(codes.id, id)).returning({ up: codes.votesUp, down: codes.votesDown });
-  return row ?? null;
+    .where(eq(codes.id, id)).returning({ id: codes.id, up: codes.votesUp, down: codes.votesDown });
+  // Le site affiche les retours des 30 derniers jours, lus dans les compteurs du jour. Un échec ici ne doit pas faire échouer le vote.
+  if (row) await bumpCounter(db, worked ? 'vote_up' : 'vote_down', row.id, now).catch(error => console.error('vote counter failed', error));
+  return row ? { up: row.up, down: row.down } : null;
 }
 
 export const AUDIENCE_PERIODS = [7, 30, 90] as const;
@@ -64,6 +66,8 @@ export async function audienceStats(db: Db, period: AudiencePeriod, now = new Da
   for (const row of rows) {
     const i = index.get(row.day);
     if (row.metric === 'search_empty') { searches.set(row.key, (searches.get(row.key) ?? 0) + row.count); continue; }
+    // Les votes du jour (vote_up, vote_down) ne sont ni des copies ni des ouvertures.
+    if (row.metric !== 'copy' && row.metric !== 'open') continue;
     const current = byCode.get(row.key) ?? { copies: 0, opens: 0 };
     if (row.metric === 'copy') { current.copies += row.count; if (i !== undefined) daily[i].copies += row.count; }
     else { current.opens += row.count; if (i !== undefined) daily[i].opens += row.count; }

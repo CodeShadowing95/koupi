@@ -39,3 +39,25 @@ export function parseCodeReport(input: unknown): ReportResult {
   }
   return { ok: true, value: { codeId: raw.codeId, reason: raw.reason, note } };
 }
+
+/** Seuil de la règle automatique : 3 personnes différentes (IP hachées distinctes) en 14 jours. Un signalement n'est pas une preuve : il demande seulement un nouveau test. */
+export const REPORT_FLAG_THRESHOLD = 3;
+export const REPORT_FLAG_WINDOW_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Faut-il remettre ce code « À tester » ? Oui quand un code publié (source vérifiée, non archivé) a reçu des signalements
+ * de {@link REPORT_FLAG_THRESHOLD} personnes différentes sur les {@link REPORT_FLAG_WINDOW_DAYS} derniers jours (bornes comprises).
+ * Ne passer que les signalements encore « à traiter » : ceux que l'admin a écartés ou acceptés ne comptent plus. Ceux d'avant
+ * le dernier test du code (lastTestedAt) sont ignorés.
+ */
+export function shouldFlagToTest(input: { code: { status: string; archived: boolean; lastTestedAt?: Date | null }; reports: { ipHash: string; createdAt: Date }[]; now: Date }): boolean {
+  if (input.code.archived || input.code.status !== 'verified') return false;
+  const since = input.now.getTime() - REPORT_FLAG_WINDOW_DAYS * DAY_MS;
+  // Un signalement d'avant le dernier test de l'admin est périmé : l'admin a vu le code depuis.
+  const tested = input.code.lastTestedAt?.getTime() ?? -Infinity;
+  const people = new Set(input.reports
+    .filter(report => report.createdAt.getTime() >= since && report.createdAt.getTime() <= input.now.getTime() && report.createdAt.getTime() > tested)
+    .map(report => report.ipHash));
+  return people.size >= REPORT_FLAG_THRESHOLD;
+}

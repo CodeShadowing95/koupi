@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation';
 import { isPublic, type Code } from '@/lib/data';
 import { getCatalog } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
-import { isTrusted, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle, votesSummary } from '@/lib/tool-page';
+import { isTrusted, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle } from '@/lib/tool-page';
 import { ConditionTags } from '@/components/site/condition-tags';
+import { feedbackSentence } from '@/lib/recent-feedback';
 import { TearTicket } from '@/components/site/coupon';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
 import { ToolSeal } from '@/components/site/tool-logo';
@@ -26,8 +27,9 @@ function ticketSource(code: Code): string {
   return `« ${code.sourceTitle} »`;
 }
 
-function votesLabel(code: Code) {
-  return votesSummary(code) ? `${votesSummary(code)}.` : 'Pas encore assez de votes pour un taux de réussite.';
+/** Retours des 30 derniers jours sur le code, ou rien : jamais de pourcentage ni de total depuis toujours. */
+function recentFeedback(code: Code) {
+  return feedbackSentence(code.feedback);
 }
 
 async function toolCodes(slug: string) {
@@ -117,8 +119,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             {best && (
               <div className="k-tool-check">
                 <div className="k-tool-check-text">
-                  <strong>{votesLabel(best)}</strong>
-                  {best.votes >= 3 && <div className="k-meter"><span style={{ width: `${best.success}%` }} /></div>}
+                  {recentFeedback(best) && <strong>{recentFeedback(best)}.</strong>}
                   <a className="k-link" href={best.source} target="_blank" rel="noopener noreferrer">Voir la vidéo d&apos;où vient {best.code ? 'le code' : 'l’offre'} ↗</a>
                 </div>
                 <VoteButtons code={best} />

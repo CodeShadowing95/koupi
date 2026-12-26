@@ -7,7 +7,7 @@ import { fuzzyMatcher } from './fuzzy-search';
 
 export type CodeSort = 'best' | 'recent' | 'votes';
 export type CodeStatusFilter = 'all' | 'verified' | 'to_test';
-/** Critères de confiance, cumulables : testé au paiement, vérifié ces 30 jours, 80 % de réussite ou plus. */
+/** Critères de confiance, cumulables : testé au paiement, vérifié ces 30 jours, bien noté par les visiteurs (80 % de votes positifs depuis toujours, sans afficher le chiffre). */
 export type TrustFilter = 'payment' | 'recent' | 'reliable';
 export type OfferKind = 'percent' | 'months' | 'trial' | 'amount' | 'other';
 export type DeadlineFilter = '' | 'soon' | 'none';
@@ -33,7 +33,7 @@ export const DEFAULT_FILTERS: CodeFilters = {
 export const TRUSTS: { value: TrustFilter; label: string }[] = [
   { value: 'payment', label: 'Testé au paiement' },
   { value: 'recent', label: 'Source vérifiée ces 30 jours' },
-  { value: 'reliable', label: 'Réussite ≥ 80 %' },
+  { value: 'reliable', label: 'Bien notés' },
 ];
 export const OFFERS: { value: OfferKind; label: string }[] = [
   { value: 'percent', label: 'Pourcentage' },
