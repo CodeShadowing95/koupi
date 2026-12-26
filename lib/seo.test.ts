@@ -80,6 +80,22 @@ describe('sitemapEntries', () => {
   });
 });
 
+describe('sitemapEntries : pages saisonnières', () => {
+  const seasonUrls = (now: string, codes = catalog.codes) => sitemapEntries({ ...catalog, codes }, [], 'https://merkod.com', new Date(`${now}T12:00:00Z`))
+    .map(entry => entry.url).filter(url => /black-friday|noel|soldes/.test(url));
+
+  it('lists a season page only while it is open', () => {
+    expect(seasonUrls('2026-06-10')).toEqual([]);
+    expect(seasonUrls('2026-11-15')).toEqual(['https://merkod.com/black-friday']);
+    expect(seasonUrls('2026-12-10')).toEqual(['https://merkod.com/noel']);
+    expect(seasonUrls('2027-01-10')).toEqual(['https://merkod.com/soldes']);
+  });
+
+  it('leaves them out when no code is active', () => {
+    expect(seasonUrls('2026-12-10', [code({ status: 'pending' }), code({ id: 'c4', expiresOn: '2026-12-01' })])).toEqual([]);
+  });
+});
+
 describe('seoMonth', () => {
   it('donne le mois en cours à Paris, en toutes lettres', () => {
     expect(seoMonth(new Date('2026-11-09T12:00:00Z'))).toBe('novembre 2026');

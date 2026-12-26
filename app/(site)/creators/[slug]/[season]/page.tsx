@@ -6,6 +6,7 @@ import { blackFridayDate, frenchDay } from '@/lib/black-friday';
 import { christmasDate } from '@/lib/christmas';
 import { daysUntil } from '@/lib/season-banner';
 import { KIT_LABEL, kitCodes, kitKindOf, kitPath, kitYear, type KitKind } from '@/lib/season-kit';
+import { seasonRobots } from '@/lib/season-window';
 import { routes } from '@/lib/routes';
 import { plural } from '@/lib/ui';
 import { Crumbs } from '@/components/site/page-head';
@@ -35,7 +36,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const label = KIT_LABEL[data.kind];
   const title = `Codes promo ${label} ${data.year} de ${data.creator} · Merkod`;
   const description = `${plural(data.picks.length, 'code promo', 'codes promo')} de ${data.creator} pour ${label} ${data.year}, chacun vérifié et relié à la vidéo d’où il vient.`;
-  return { title, description, alternates: { canonical: kitPath(slug, data.kind) }, openGraph: { title, description } };
+  // Hors saison, ou sans code actif : la page reste ouverte aux liens partagés, mais pas aux moteurs de recherche.
+  const robots = seasonRobots(data.kind, data.now, data.picks.length > 0);
+  return { title, description, alternates: { canonical: kitPath(slug, data.kind) }, openGraph: { title, description }, ...(robots ? { robots } : {}) };
 }
 
 function eyebrow(kind: KitKind, year: number, now: Date) {

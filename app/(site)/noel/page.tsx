@@ -6,14 +6,17 @@ import { christmasDate, christmasYear } from '@/lib/christmas';
 import { PageHead } from '@/components/site/page-head';
 import { SeasonCodes, SeasonHat } from '@/components/site/season-codes';
 import { daysUntil } from '@/lib/season-banner';
+import { hasActiveCode, seasonRobots } from '@/lib/season-window';
 import { VoteInvite } from '@/components/site/vote-invite';
 
 // Page saisonnière à adresse fixe, comme /black-friday : elle passe toute seule au Noël suivant après l'Épiphanie.
 export async function generateMetadata(): Promise<Metadata> {
   const year = christmasYear(new Date());
+  const { codes } = await getCatalog();
+  const robots = seasonRobots('noel', new Date(), hasActiveCode(codes));
   const title = `Codes promo Noël ${year} : les codes des créateurs · Merkod`;
   const description = `Pour offrir un abonnement ou t’équiper pour l’année : le meilleur code promo de créateur pour chaque outil en ligne à Noël ${year}. Chaque code est vérifié et relié à la vidéo d’où il vient.`;
-  return { title, description, alternates: { canonical: routes.christmas }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: routes.christmas }, openGraph: { title, description }, ...(robots ? { robots } : {}) };
 }
 
 export default async function Christmas() {
