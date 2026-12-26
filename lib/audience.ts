@@ -34,10 +34,10 @@ export async function recordVote(db: Db, id: string, worked: boolean, now = new 
   if (!(await isPublicCode(db, id))) return null;
   const [row] = await db.update(codes)
     .set(worked ? { votesUp: sql`${codes.votesUp} + 1` } : { votesDown: sql`${codes.votesDown} + 1` })
-    .where(eq(codes.id, id)).returning({ up: codes.votesUp, down: codes.votesDown });
+    .where(eq(codes.id, id)).returning({ id: codes.id, up: codes.votesUp, down: codes.votesDown });
   // Le site affiche les retours des 30 derniers jours, lus dans les compteurs du jour. Un échec ici ne doit pas faire échouer le vote.
-  if (row) await bumpCounter(db, worked ? 'vote_up' : 'vote_down', id, now).catch(error => console.error('vote counter failed', error));
-  return row ?? null;
+  if (row) await bumpCounter(db, worked ? 'vote_up' : 'vote_down', row.id, now).catch(error => console.error('vote counter failed', error));
+  return row ? { up: row.up, down: row.down } : null;
 }
 
 export const AUDIENCE_PERIODS = [7, 30, 90] as const;

@@ -11,8 +11,10 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 // Vote d'un visiteur sur un code : { worked: true | false }. Une seule fois par code et par jour depuis une même IP (hachée).
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!uuidPattern.test(id)) return NextResponse.json({ error: 'Code invalide.' }, { status: 400 });
+  const { id: rawId } = await params;
+  if (!uuidPattern.test(rawId)) return NextResponse.json({ error: 'Code invalide.' }, { status: 400 });
+  // Forme canonique (minuscules) avant le limiteur et les compteurs : une variante en majuscules ne doit ni contourner « un vote par code » ni fausser la clé.
+  const id = rawId.toLowerCase();
   const salt = publicSalt();
   if (!salt) return NextResponse.json({ error: 'Les votes sont momentanément indisponibles.' }, { status: 503 });
   try {

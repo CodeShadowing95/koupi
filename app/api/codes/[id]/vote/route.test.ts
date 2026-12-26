@@ -47,3 +47,24 @@ describe('POST /api/codes/[id]/vote', () => {
     expect(rows.find(row => row.metric === 'vote_up')?.count).toBe(1);
   });
 });
+
+const voteAs = async (rawId: string, ip: string) => {
+  const { POST } = await import('./route');
+  return POST(new Request(`http://localhost/api/codes/${rawId}/vote`, {
+    method: 'POST', body: JSON.stringify({ worked: true }), headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+  }), { params: Promise.resolve({ id: rawId }) });
+};
+
+describe('POST /api/codes/[id]/vote (UUID canonique)', () => {
+  it('le même UUID en majuscules reçoit un 409 au second vote, et les compteurs gardent la clé minuscule', async () => {
+    const upper = holder.id!.toUpperCase();
+    expect((await voteAs(upper, '198.51.100.50')).status).toBe(200);
+    expect((await voteAs(holder.id!, '198.51.100.50')).status).toBe(409);
+    expect((await voteAs(upper, '198.51.100.50')).status).toBe(409);
+    const rows = await holder.db!.select().from(schema.dailyCounters);
+    expect(rows.every(row => row.key === holder.id)).toBe(true);
+  });
+  it('refuse un identifiant qui n’est pas un UUID', async () => {
+    expect((await voteAs('pas-un-uuid', '198.51.100.51')).status).toBe(400);
+  });
+});
