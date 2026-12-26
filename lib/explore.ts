@@ -1,4 +1,5 @@
 import type { Category, Code, Family, Tool } from './data';
+import { isExpired } from './code-expiry';
 import { DEFAULT_FILTERS, filterCodes, type CodeFilters } from './codes-board';
 
 // Page « Explorer » : on arrive, on cherche, on prend son code, on repart.
@@ -47,9 +48,9 @@ export function exploreFilters(state: ExploreState): CodeFilters {
   return { ...DEFAULT_FILTERS, ...SHELF_FILTERS[state.shelf], family: state.family, category: state.category, creator: state.creator, query: state.query };
 }
 
-/** Les codes à afficher, dans l'ordre du rayon. « Les plus votés » ne garde que les codes qui ont des votes. */
+/** Les codes à afficher, dans l'ordre du rayon. Les codes dont la date de fin est passée sont exclus (ils restent sur la fiche de l'outil et la page du créateur). « Les plus votés » ne garde que les codes qui ont des votes. */
 export function exploreCodes(codes: Code[], tools: Tool[], state: ExploreState, now = Date.now()): Code[] {
-  const list = filterCodes(codes, tools, exploreFilters(state), now);
+  const list = filterCodes(codes.filter(code => !isExpired(code.expiresOn, new Date(now))), tools, exploreFilters(state), now);
   return state.shelf === 'votes' ? list.filter(code => code.votes > 0) : list;
 }
 

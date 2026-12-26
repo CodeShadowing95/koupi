@@ -4,6 +4,7 @@ import { MERKOD_FOUND_LABEL } from '@/lib/merkod-found';
 import { useState } from 'react';
 import type { Code } from '@/lib/data';
 import { routes } from '@/lib/routes';
+import { isExpired } from '@/lib/code-expiry';
 import { copyText, openCreatorLink } from '@/lib/copy';
 import { track } from '@/lib/track';
 import { playCouponSnip, playCouponTear } from '@/lib/coupon-sound';
@@ -110,7 +111,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
         {/* Une seule information mise en avant : la réduction. La date de fin s'affiche seulement si elle existe. */}
         <p className="k-pass-offer">
           <span className="k-pass-discount is-detail">{code.discount}</span>
-          {code.expiresOn && <small className="k-pass-expiry">Jusqu’au {shortDate(code.expiresOn)}</small>}
+          {code.expiresOn && <small className="k-pass-expiry">{isExpired(code.expiresOn) ? 'Terminé le' : 'Jusqu’au'} {shortDate(code.expiresOn)}</small>}
         </p>
           </>}
       </div>

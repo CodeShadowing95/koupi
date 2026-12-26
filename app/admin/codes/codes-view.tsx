@@ -2,7 +2,7 @@
 import { LinkOfferTag } from '@/components/admin-link-offer-tag';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Category, Code } from '@/lib/data';
+import { isPublic, type Category, type Code } from '@/lib/data';
 import type { ToolOption } from '@/lib/codes-admin';
 import { CodeEditor, type EditorTarget } from '@/components/admin-code-editor';
 import { matchesSearch } from '@/lib/admin-search';
@@ -26,7 +26,7 @@ const statusLabel: Record<Code['status'], { label: string; className: string }> 
 };
 type Filter = 'all' | 'archived' | 'retest' | 'expiring' | 'expired' | Code['status'];
 const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Vérifiés' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
+  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Vérifiés' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés encore publiés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
 ];
 const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (filter === 'archived') return Boolean(code.archived);
@@ -34,7 +34,8 @@ const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (code.archived) return false;
   // Un code rejeté ne compte pas dans les dates de fin : il n'est déjà plus sur le site.
   if (filter === 'expiring') return code.status !== 'rejected' && adminExpiry(code.expiresOn) === 'soon';
-  if (filter === 'expired') return code.status !== 'rejected' && adminExpiry(code.expiresOn) === 'expired';
+  // Expirés encore publiés : la date de fin est passée mais le site montre toujours le code (vérifié ou à tester).
+  if (filter === 'expired') return isPublic(code) && adminExpiry(code.expiresOn) === 'expired';
   return filter === 'all' || code.status === filter;
 };
 const statusTone: Record<Code['status'], Tone> = { verified: 'ok', to_test: 'warn', pending: 'muted', rejected: 'bad' };
@@ -116,7 +117,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
         </div>
         {status === 'retest' && <p className="adm-hint">Codes vérifiés il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
         {status === 'expiring' && <p className="adm-hint">Codes dont la date de fin tombe dans les {ADMIN_EXPIRY_DAYS} prochains jours. Cherche chez le créateur s’il a donné un nouveau code, pour le remplacer à temps.</p>}
-        {status === 'expired' && <p className="adm-hint">Codes dont la date de fin est passée. Les visiteurs voient « Date de fin passée » : rejette-les, ou corrige la date si le créateur l’a prolongé.</p>}
+        {status === 'expired' && <p className="adm-hint">Codes encore publiés dont la date de fin est passée. Le site les range déjà dans « Codes expirés », hors de la liste principale : revérifie-les (corrige la date si le créateur l’a prolongée) ou archive-les.</p>}
         <div className="adm-toolbar">
           <label htmlFor="code-search" className="sr-only">Rechercher un code</label>
           <input id="code-search" className="adm-search" type="search" placeholder="Rechercher un code, un outil, un créateur…" value={query} onChange={event => setQuery(event.target.value)} />

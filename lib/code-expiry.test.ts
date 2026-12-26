@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminExpiry, expiryOf, isValidDay, studioExpiry, todayInParis } from './code-expiry';
+import { adminExpiry, expiryOf, isExpired, isValidDay, splitExpired, studioExpiry, todayInParis } from './code-expiry';
 
 const now = new Date('2026-11-02T10:00:00Z');
 
@@ -53,5 +53,41 @@ describe('adminExpiry', () => {
     expect(adminExpiry('2026-11-20', now)).toBeNull();
     expect(adminExpiry('2026-11-04', now)).toBe('expired');
     expect(adminExpiry(null, now)).toBeNull();
+  });
+});
+
+describe('isExpired', () => {
+  it('compte un code comme expiré dès le lendemain de sa date de fin, selon l’heure de Paris', () => {
+    expect(isExpired('2026-11-01', now)).toBe(true);
+    expect(isExpired('2026-11-02', now)).toBe(false);
+    expect(isExpired('2026-12-31', now)).toBe(false);
+  });
+  it('un code sans date, ou avec une date invalide, n’expire jamais', () => {
+    expect(isExpired(null, now)).toBe(false);
+    expect(isExpired(undefined, now)).toBe(false);
+    expect(isExpired('2026-02-31', now)).toBe(false);
+  });
+  it('bascule à minuit à Paris, pas à minuit UTC', () => {
+    // 23h30 UTC le 2 novembre = 0h30 à Paris le 3 : le code du 2 novembre est expiré.
+    expect(isExpired('2026-11-02', new Date('2026-11-02T23:30:00Z'))).toBe(true);
+    expect(isExpired('2026-11-02', new Date('2026-11-02T22:30:00Z'))).toBe(false);
+  });
+});
+
+describe('splitExpired', () => {
+  const list = [
+    { id: 'a', expiresOn: null },
+    { id: 'b', expiresOn: '2026-10-01' },
+    { id: 'c', expiresOn: '2026-12-01' },
+    { id: 'd', expiresOn: '2026-10-20' },
+  ];
+  it('met les codes expirés à part, les plus récemment terminés d’abord, sans toucher à l’ordre des autres', () => {
+    const { active, expired } = splitExpired(list, now);
+    expect(active.map(code => code.id)).toEqual(['a', 'c']);
+    expect(expired.map(code => code.id)).toEqual(['d', 'b']);
+  });
+  it('ne perd aucun code', () => {
+    const { active, expired } = splitExpired(list, now);
+    expect(active.length + expired.length).toBe(list.length);
   });
 });

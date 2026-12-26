@@ -45,6 +45,10 @@ describe('searchCodes', () => {
   it('ne montre que les codes publics', () => {
     expect(searchCodes(codes, tools, 'nordvpn').map(c => c.id)).toEqual(['b']);
   });
+  it('exclut les codes dont la date de fin est passée', () => {
+    const withExpired = [...codes, code('e', 'NordVPN', 'Tutorial Stack', { expiresOn: '2026-10-01' }), code('f', 'NordVPN', 'Tutorial Stack', { expiresOn: '2026-12-31' })];
+    expect(searchCodes(withExpired, tools, 'nordvpn', new Date('2026-11-02T10:00:00Z')).map(c => c.id).sort()).toEqual(['b', 'f']);
+  });
   it("cherche par outil, créateur, code et catégorie, le nom de l'outil d'abord", () => {
     expect(searchCodes(codes, tools, 'vpn').map(c => c.id)).toEqual(['b', 'a']);
     expect(searchCodes(codes, tools, 'tutorialstack').map(c => c.id)).toEqual(['b', 'a']);

@@ -5,7 +5,7 @@ import { isPublic, type Code } from '@/lib/data';
 import { getCatalog, getCreatorFacts, getCreatorProfile, getMediaMap } from '@/lib/catalog-server';
 import { creatorCategories } from '@/lib/creator-profile';
 import { creatorDescription, formatCopies } from '@/lib/creator-page';
-import { expiryOf } from '@/lib/code-expiry';
+import { splitExpired } from '@/lib/code-expiry';
 import { routes } from '@/lib/routes';
 import { creatorSlug, plural } from '@/lib/ui';
 import { CreatorAvatar } from '@/components/site/creator-avatar';
@@ -50,8 +50,7 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
   const creator = match.creator;
   const creatorCodes = publicCodesOf(codes, match.creatorSlug);
   // Une date de fin passée : on garde le code pour l'historique, mais replié en bas.
-  const expired = creatorCodes.filter(code => expiryOf(code.expiresOn).state === 'expired');
-  const active = creatorCodes.filter(code => !expired.includes(code));
+  const { active, expired } = splitExpired(creatorCodes);
   const [profile, facts, media] = await Promise.all([getCreatorProfile(match.creatorSlug), getCreatorFacts(), getMediaMap()]);
   const copies = facts[match.creatorSlug]?.copies ?? 0;
   const themes = creatorCategories(creatorCodes, tools);
