@@ -253,6 +253,13 @@
       "when": 1794328107725,
       "tag": "0035_exotic_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798261911857,
+      "tag": "0036_careful_black_knight",
+      "breakpoints": true
     }
   ]
 }
