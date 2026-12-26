@@ -115,15 +115,15 @@ export function apiExamples(base: string): ApiExample[] {
     {
       id: 'coupon',
       title: 'Lire un coupon',
-      text: 'Un coupon par son identifiant (le champ id d’une réponse précédente).',
-      command: `curl "${root}/api/v1/coupons/${COUPON.id}"`,
+      text: 'Un coupon par son identifiant. Remplace <id> par le champ id d’une réponse précédente : l’identifiant de l’extrait ci-dessous n’est qu’une illustration.',
+      command: `curl "${root}/api/v1/coupons/<id>"`,
       response: { data: COUPON },
     },
     {
       id: 'pagination',
       title: 'Passer à la page suivante',
-      text: 'Chaque liste renvoie nextCursor, ou null à la dernière page. Redonne-le tel quel dans cursor : sa valeur est opaque, ne la fabrique pas.',
-      command: `curl "${root}/api/v1/tools?limit=1&cursor=bzox"`,
+      text: 'Chaque liste renvoie nextCursor, ou null à la dernière page. Redonne-le tel quel dans cursor : sa valeur est opaque, ne la fabrique pas. Remplace <nextCursor> par la valeur reçue ; l’extrait ci-dessous n’est qu’une illustration.',
+      command: `curl "${root}/api/v1/tools?limit=1&cursor=<nextCursor>"`,
       response: {
         data: [{
           slug: 'indy',
