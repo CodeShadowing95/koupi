@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ADMIN_COOKIE, verifyAdminToken } from '@/lib/admin-session';
+import { errorBody, isApiV1Path } from '@/lib/api-v1/errors';
 import { DEFAULT_SITE_STATE, parseSiteState, siteDecision, SITE_STATE_PATH, type SiteState } from '@/lib/site-pages';
 
 // État du site (pages coupées, maintenance), gardé une minute par instance. Il ne vient plus de la base mais de
@@ -37,6 +38,8 @@ export async function middleware(request: NextRequest) {
   if (decision === 'pass') return NextResponse.next();
   const isApi = pathname.startsWith('/api/');
   if (decision === 'maintenance') {
+    // L'API publique v1 garde son format d'erreur { error: { code, message } } et reste lisible depuis un navigateur (CORS).
+    if (isApiV1Path(pathname)) return NextResponse.json(errorBody('maintenance', 'Merkod est en pause pour quelques instants.'), { status: 503, headers: { 'Retry-After': '600', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
     if (isApi) return NextResponse.json({ error: 'Merkod est en pause pour quelques instants.' }, { status: 503, headers: { 'Retry-After': '600' } });
     return NextResponse.rewrite(new URL('/maintenance', request.url), { status: 503, headers: { 'Retry-After': '600', 'Cache-Control': 'no-store' } });
   }

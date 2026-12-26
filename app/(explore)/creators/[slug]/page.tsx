@@ -5,7 +5,7 @@ import { isPublic, type Code } from '@/lib/data';
 import { getCatalog, getCreatorFacts, getCreatorProfile, getMediaMap } from '@/lib/catalog-server';
 import { creatorCategories } from '@/lib/creator-profile';
 import { creatorDescription, formatCopies } from '@/lib/creator-page';
-import { expiryOf } from '@/lib/code-expiry';
+import { isExpired, splitExpired } from '@/lib/code-expiry';
 import { routes } from '@/lib/routes';
 import { creatorSlug, plural } from '@/lib/ui';
 import { CreatorAvatar } from '@/components/site/creator-avatar';
@@ -33,7 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!own.length) return {};
   const profile = await getCreatorProfile(slug);
   const title = `Codes promo de ${own[0].creator} ${seoMonth()} · Merkod`;
-  const description = creatorDescription(own[0].creator, own, profile?.bio ?? null);
+  // Seuls les codes en cours comptent dans la description ; s'il n'y en a aucun, on garde tous ses codes publics.
+  const current = splitExpired(own).active;
+  const description = creatorDescription(own[0].creator, current.length ? current : own, profile?.bio ?? null);
   return { title, description, alternates: { canonical: routes.creator(slug) }, openGraph: { title, description, type: 'profile' } };
 }
 
@@ -50,8 +52,7 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
   const creator = match.creator;
   const creatorCodes = publicCodesOf(codes, match.creatorSlug);
   // Une date de fin passée : on garde le code pour l'historique, mais replié en bas.
-  const expired = creatorCodes.filter(code => expiryOf(code.expiresOn).state === 'expired');
-  const active = creatorCodes.filter(code => !expired.includes(code));
+  const { active, expired } = splitExpired(creatorCodes);
   const [profile, facts, media] = await Promise.all([getCreatorProfile(match.creatorSlug), getCreatorFacts(), getMediaMap()]);
   const copies = facts[match.creatorSlug]?.copies ?? 0;
   const themes = creatorCategories(creatorCodes, tools);
@@ -61,7 +62,7 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
   const workedRecently = sumFeedback(creatorCodes.map(code => code.feedback)).up;
   const accounts = profile?.accounts ?? [];
   return (
-    <ExploreShell codes={codes.filter(isPublic)} tools={tools} families={families} now={Date.now()} active={{ kind: 'creator', slug: match.creatorSlug }} skipLabel="Aller à ses codes">
+    <ExploreShell codes={codes.filter(code => isPublic(code) && !isExpired(code.expiresOn))} tools={tools} families={families} now={Date.now()} active={{ kind: 'creator', slug: match.creatorSlug }} skipLabel="Aller à ses codes">
       <main className="k-ex-feed k-ex-page" id="contenu">
         <JsonLd data={creatorProfileLd({ name: creator, path: routes.creator(match.creatorSlug), bio: profile?.bio, accounts: accounts.map(account => account.url), image: media.avatars[creator] }, siteUrl())} />
         {/* En-tête façon chaîne : bandeau papier, photo, nom, l'essentiel en une ligne, ses comptes. Le reste se déplie. */}

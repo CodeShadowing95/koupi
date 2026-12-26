@@ -6,6 +6,7 @@ import { codes, creatorAccounts, creators, dailyCounters } from '@/db/schema';
 import { usedCode } from './audience';
 import type { CreatorPlatform } from './creator-accounts-display';
 import { creatorCategories } from './creator-profile';
+import { isExpired } from './code-expiry';
 import { isPublic, type Code, type Tool } from './data';
 import { offerScore, type DirectoryEntry } from './creator-directory-filter';
 import { isTrusted } from './tool-page';
@@ -70,10 +71,14 @@ function rankCodes(own: Code[]): Code[] {
   return [...own].sort((a, b) => (isTrusted(a) ? 0 : 1) - (isTrusted(b) ? 0 : 1) || offerScore(b.discount) - offerScore(a.discount) || b.success - a.success);
 }
 
-/** Créateurs qui ont au moins un code visible, le plus copié ce mois-ci d'abord, puis le plus de codes. */
-export function buildDirectory(catalog: { codes: Code[]; tools: Tool[] }, facts: Record<string, CreatorFacts>): DirectoryEntry[] {
+/**
+ * Créateurs qui ont au moins un code visible et encore valable, le plus copié ce mois-ci d'abord, puis le plus de codes.
+ * Les codes dont la date de fin est passée ne comptent pas et ne peuvent pas être le « meilleur code » ; un créateur dont tous
+ * les codes sont expirés n'est pas listé ici (comme l'Explorer et la recherche, qui excluent les expirés). Sa page reste ouverte.
+ */
+export function buildDirectory(catalog: { codes: Code[]; tools: Tool[] }, facts: Record<string, CreatorFacts>, now = new Date()): DirectoryEntry[] {
   const bySlug = new Map<string, Code[]>();
-  for (const code of catalog.codes) if (isPublic(code) && code.creatorSlug) bySlug.set(code.creatorSlug, [...(bySlug.get(code.creatorSlug) ?? []), code]);
+  for (const code of catalog.codes) if (isPublic(code) && !isExpired(code.expiresOn, now) && code.creatorSlug) bySlug.set(code.creatorSlug, [...(bySlug.get(code.creatorSlug) ?? []), code]);
   const toolOf = new Map(catalog.tools.map(tool => [tool.slug, tool]));
   return [...bySlug].map(([slug, unranked]) => {
     const fact = facts[slug];

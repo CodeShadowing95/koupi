@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isPublic, type Code } from '@/lib/data';
 import { getCatalog } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
-import { isTrusted, sortToolCodes, toolPageDescription, toolPageTitle } from '@/lib/tool-page';
+import { isTrusted, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle } from '@/lib/tool-page';
 import { feedbackSentence } from '@/lib/recent-feedback';
 import { TearTicket } from '@/components/site/coupon';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
@@ -35,8 +35,8 @@ async function toolCodes(slug: string) {
   const { tools, codes, categories } = await getCatalog();
   const tool = tools.find(item => item.slug === slug);
   if (!tool) return null;
-  const sorted = sortToolCodes(codes.filter(code => code.toolSlug === tool.slug && isPublic(code)));
-  return { tool, sorted, category: categories.find(item => item.name === tool.category) };
+  const { active: sorted, expired } = splitToolCodes(codes.filter(code => code.toolSlug === tool.slug && isPublic(code)));
+  return { tool, sorted, expired, category: categories.find(item => item.name === tool.category) };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await toolCodes(slug);
   if (!found) return {};
   const title = toolPageTitle(found.tool.name, found.sorted[0], seoMonth());
-  const description = toolPageDescription(found.tool.name, found.sorted[0], found.sorted.length);
+  const description = toolPageDescription(found.tool.name, found.sorted[0], found.sorted.length, found.expired.length);
   return { title, description, alternates: { canonical: routes.tool(slug) }, openGraph: { title, description } };
 }
 
@@ -54,8 +54,9 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const found = await toolCodes(slug);
   if (!found) notFound();
-  const { tool, sorted, category } = found;
+  const { tool, sorted, expired, category } = found;
   const [best, ...others] = sorted;
+  const empty = toolEmptyState(sorted.length, expired.length);
 
   return (
     <main className="k-page">
@@ -82,7 +83,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                     : <span>donné par <Link href={routes.creator(best.creatorSlug)}>{best.creator}</Link><CreatorMark level={best.creatorLevel} compact /></span>}
                 </p>
               ) : (
-                <p>Pas encore de code donné par un créateur pour {tool.name}.</p>
+                <p>{expired.length > 0 ? `Pas de code actif en ce moment pour ${tool.name}.` : `Pas encore de code donné par un créateur pour ${tool.name}.`}</p>
               )}
             </div>
 
@@ -106,10 +107,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 <span className="k-ticket-discount">{best.discount}</span>
                 <div className="k-ticket-meta"><span>Lien du créateur ouvert tel quel</span></div>
               </TearTicket>
-            ) : (
+            ) : empty && (
               <div className="k-empty">
-                <h2>Aucun code pour cet outil pour l&apos;instant.</h2>
-                <p>Tu connais un code donné par un créateur ? Propose-le, on le vérifie avant de le publier.</p>
+                <h2>{empty.title}</h2>
+                <p>{empty.text}</p>
                 <Link className="k-btn k-btn-paper k-btn-ticket" href={routes.submit(tool.slug)}>Proposer un code</Link>
               </div>
             )}
@@ -135,6 +136,20 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                   ))}
                 </ul>
               </div>
+            )}
+
+            {expired.length > 0 && (
+              <details className="k-creator-expired k-tool-expired">
+                <summary>Codes expirés ({expired.length})</summary>
+                <p>Le créateur avait annoncé une date de fin. Ils marchent peut-être encore : essaie, et dis-nous si ça a marché.</p>
+                <ul className="k-pass-rows">
+                  {expired.map(code => (
+                    <li key={code.id}>
+                      <BoardingCoupon code={code} link={code.creatorLink || tool.website} linkTool={false} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </section>
 

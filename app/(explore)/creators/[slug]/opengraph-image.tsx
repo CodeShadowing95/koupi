@@ -1,5 +1,6 @@
 import { getCatalog } from '@/lib/catalog-server';
 import { isPublic } from '@/lib/data';
+import { isExpired } from '@/lib/code-expiry';
 import { HOME_OG_TEXT, creatorOgText } from '@/lib/og-text';
 import { OG_CONTENT_TYPE, OG_SIZE, ogCouponImage } from '@/components/og-coupon';
 
@@ -13,5 +14,5 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { codes } = await getCatalog();
   const own = codes.filter(code => code.creatorSlug === slug);
   if (!own.length) return ogCouponImage(HOME_OG_TEXT);
-  return ogCouponImage(creatorOgText(own[0].creator, own.filter(isPublic)));
+  return ogCouponImage(creatorOgText(own[0].creator, own.filter(code => isPublic(code) && !isExpired(code.expiresOn))));
 }

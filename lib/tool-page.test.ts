@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Code } from './data';
-import { searchableDiscount, sortToolCodes, toolPageDescription, toolPageTitle } from './tool-page';
+import { searchableDiscount, sortToolCodes, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle } from './tool-page';
 
 const base: Code = {
   id: '1', tool: 'NordVPN', toolSlug: 'nordvpn', creator: 'Tutorial Stack', creatorSlug: 'tutorial-stack', code: 'YTSTACK',
@@ -40,5 +40,36 @@ describe('fiche outil', () => {
     expect(toolPageDescription('NordVPN', base, 1)).toBe('Code promo NordVPN de Tutorial Stack : 76 % + 4 mois offerts. Source vérifiée par Merkod, reliée à la vidéo d’où vient le code.');
     expect(toolPageDescription('NordVPN', { ...base, status: 'to_test' }, 3)).toBe('Code promo NordVPN de Tutorial Stack : 76 % + 4 mois offerts, et 2 autres codes de créateurs. Chaque code est relié à la vidéo d’où il vient.');
     expect(toolPageDescription('NordVPN', undefined, 0)).toBe('Pas encore de code promo NordVPN donné par un créateur. Tu en connais un ? Propose-le, Merkod le vérifie.');
+  });
+});
+
+describe('fiche outil : codes expirés', () => {
+  const live = { ...base, id: 'live', success: 60 };
+  const old = { ...base, id: 'old', expiresOn: '2026-10-01', success: 99 };
+  const older = { ...base, id: 'older', expiresOn: '2026-09-01', success: 99 };
+
+  it('sort les codes expirés de la liste principale et les range du plus récent au plus ancien', () => {
+    const { active, expired } = splitToolCodes([older, live, old], now);
+    expect(active.map(code => code.id)).toEqual(['live']);
+    expect(expired.map(code => code.id)).toEqual(['old', 'older']);
+  });
+
+  it('trie les codes en cours : vérifié d’abord, puis meilleur taux', () => {
+    const toTest = { ...base, id: 'toTest', status: 'to_test' as const, success: 100 };
+    expect(splitToolCodes([toTest, live, old], now).active.map(code => code.id)).toEqual(['live', 'toTest']);
+  });
+
+  it('état vide utile quand tous les codes sont expirés', () => {
+    const state = toolEmptyState(0, 2);
+    expect(state?.title).toBe('Pas de code actif en ce moment.');
+    expect(state?.text).toContain('Propose-le');
+  });
+  it('état vide simple sans aucun code, et rien quand un code est en cours', () => {
+    expect(toolEmptyState(0, 0)?.title).toBe('Aucun code pour cet outil pour l’instant.');
+    expect(toolEmptyState(1, 3)).toBeNull();
+  });
+  it('description de page quand tous les codes sont expirés', () => {
+    expect(toolPageDescription('NordVPN', undefined, 0, 2)).toContain('actif en ce moment');
+    expect(toolPageDescription('NordVPN', undefined, 0)).toContain('Pas encore de code promo');
   });
 });
