@@ -14,7 +14,7 @@ export type CommandGroup = { id: string; title: string; kind?: CommandKind; item
 export const COMMAND_KIND_LABELS: Record<CommandKind, string> = { page: 'Pages', code: 'Codes', tool: 'Outils', creator: 'Créateurs', proposal: 'Propositions à traiter' };
 /** Libellés courts des filtres de la palette. */
 export const COMMAND_FILTER_LABELS: Record<CommandFilter, string> = { all: 'Tout', page: 'Pages', code: 'Codes', tool: 'Outils', creator: 'Créateurs', proposal: 'Propositions' };
-export const COMMAND_STATUS_LABELS: Record<CommandStatus, string> = { verified: 'Vérifié', to_test: 'À tester', pending: 'En attente', rejected: 'Rejeté', archived: 'Archivé' };
+export const COMMAND_STATUS_LABELS: Record<CommandStatus, string> = { verified: 'Source vérifiée', to_test: 'À tester', pending: 'En attente', rejected: 'Rejeté', archived: 'Archivé' };
 export const COMMAND_ORDER: CommandKind[] = ['page', 'code', 'tool', 'creator', 'proposal'];
 export const COMMAND_FILTERS: CommandFilter[] = ['all', ...COMMAND_ORDER];
 
@@ -44,7 +44,7 @@ export const ADMIN_PAGES: CommandItem[] = [
   )),
 ];
 
-const statusLabel: Record<Code['status'], string> = { verified: 'vérifié', to_test: 'à tester', pending: 'en attente', rejected: 'rejeté' };
+const statusLabel: Record<Code['status'], string> = { verified: 'source vérifiée', to_test: 'à tester', pending: 'en attente', rejected: 'rejeté' };
 const q = (value: string) => encodeURIComponent(value);
 
 export function buildCommandIndex(input: {

@@ -34,7 +34,7 @@ const filters: { value: Filter; label: string }[] = [
   { value: 'retest', label: 'Retests' },
 ];
 const verdictClass: Record<Verdict, string> = { clear: 'is-ok', doubt: 'is-warn', reject: 'is-bad', none: 'is-none' };
-const statusLabel: Record<QueueItem['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Vérifié' };
+const statusLabel: Record<QueueItem['status'], string> = { pending: 'En attente', to_test: 'À tester', verified: 'Source vérifiée' };
 const isRetest = (item: QueueItem) => item.status === 'verified';
 const matchesFilter = (item: QueueItem, filter: Filter) => filter === 'retest' ? isRetest(item) : !isRetest(item) && (filter === 'all' || verdictOf(item.check) === filter);
 const shortDay = (day: string) => calendarDay(day, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -142,7 +142,7 @@ export function VerificationsView({ queue: fullQueue, universes, ai, youtubeRead
     setBusy('retest');
     const response = await fetch('/api/admin/verifications/retest', { method: 'POST' }).catch(() => null);
     const body = response?.ok ? await response.json() as { checked: number } : null;
-    setMessage(body ? (body.checked === 0 ? 'Aucun code vérifié à relire pour l’instant.' : `${body.checked} code${body.checked > 1 ? 's' : ''} vérifié${body.checked > 1 ? 's' : ''} relu${body.checked > 1 ? 's' : ''}. Ceux qui posent problème apparaissent ici.`) : 'Les retests n’ont pas pu se lancer. Réessaie dans un instant.');
+    setMessage(body ? (body.checked === 0 ? 'Aucun code à source vérifiée à relire pour l’instant.' : `${body.checked} code${body.checked > 1 ? 's' : ''} à source vérifiée relu${body.checked > 1 ? 's' : ''}. Ceux qui posent problème apparaissent ici.`) : 'Les retests n’ont pas pu se lancer. Réessaie dans un instant.');
     setBusy('');
     router.refresh();
   }
@@ -239,7 +239,7 @@ export function VerificationsView({ queue: fullQueue, universes, ai, youtubeRead
         </div>
         {filter === 'retest' && (
           <div className="adm-hint adm-vf-retest-hint">
-            <span>Chaque nuit, Merkod relit la source des codes vérifiés depuis plus de {RETEST_DAYS} jours. Ceux dont l’analyse n’est plus claire arrivent ici : la source a peut-être disparu ou le code n’y figure plus. « Valider » confirme le code et le retire de la liste.</span>
+            <span>Chaque nuit, Merkod relit la source des codes à source vérifiée depuis plus de {RETEST_DAYS} jours. Ceux dont l’analyse n’est plus claire arrivent ici : la source a peut-être disparu ou le code n’y figure plus. « Valider » confirme le code et le retire de la liste.</span>
             <button type="button" className="adm-btn" disabled={Boolean(busy) || Boolean(batch)} onClick={retestNow}>{busy === 'retest' ? 'Retests en cours…' : 'Lancer les retests maintenant'}</button>
           </div>
         )}
@@ -249,7 +249,7 @@ export function VerificationsView({ queue: fullQueue, universes, ai, youtubeRead
         </div>
 
         {visible.length === 0 ? (
-          <div className="adm-empty">{filter === 'retest' && !query ? 'Aucun code vérifié ne pose problème.' : queue.length === 0 ? 'Rien à vérifier : tous les codes ont une décision.' : 'Aucun code ne correspond à ce filtre.'}</div>
+          <div className="adm-empty">{filter === 'retest' && !query ? 'Aucun code à source vérifiée ne pose problème.' : queue.length === 0 ? 'Rien à vérifier : tous les codes ont une décision.' : 'Aucun code ne correspond à ce filtre.'}</div>
         ) : (
           <>
           <div ref={topRef} className="adm-list-top" />

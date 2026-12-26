@@ -7,7 +7,7 @@ import { OG_CONTENT_TYPE, OG_SIZE, ogCouponImage } from '@/components/og-coupon'
 // Aperçu de partage d'une fiche outil : un coupon avec l'outil, la meilleure réduction et son créateur.
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
-export const alt = 'Code promo vérifié sur Merkod';
+export const alt = 'Code promo, source vérifiée sur Merkod';
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

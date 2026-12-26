@@ -19,14 +19,14 @@ import { CODE_ORIGINS, CODE_ORIGIN_LABELS, isCodeOrigin, type CodeOrigin } from 
 import { calendarDay, parisDate } from '@/lib/paris-date';
 
 const statusLabel: Record<Code['status'], { label: string; className: string }> = {
-  verified: { label: 'Vérifié', className: 'adm-pill adm-pill-ok' },
+  verified: { label: 'Source vérifiée', className: 'adm-pill adm-pill-ok' },
   to_test: { label: 'À tester', className: 'adm-pill adm-pill-warn' },
   pending: { label: 'En attente', className: 'adm-pill' },
   rejected: { label: 'Rejeté', className: 'adm-pill adm-pill-bad' },
 };
 type Filter = 'all' | 'archived' | 'retest' | 'expiring' | 'expired' | Code['status'];
 const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Vérifiés' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés encore publiés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
+  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Source vérifiée' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés encore publiés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
 ];
 const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (filter === 'archived') return Boolean(code.archived);
@@ -108,14 +108,14 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
           <div>
             <span className="eyebrow">Catalogue</span>
             <h1>Codes</h1>
-            <p>Vérifie la source, complète la réduction, puis publie uniquement les codes fiables. Seuls les codes vérifiés et à tester sont visibles sur le site.</p>
+            <p>Vérifie la source, complète la réduction, puis publie uniquement les codes fiables. Seuls les codes à source vérifiée et à tester sont visibles sur le site.</p>
           </div>
           <div className="adm-head-actions"><RefreshButton /><ExportMenu type="codes" /><button type="button" className="adm-btn adm-btn-pri" onClick={() => setEditing({ kind: 'create' })}>+ Nouveau code</button></div>
         </div>
         <div className="adm-tabs" role="group" aria-label="Statut">
           {filters.map(filter => <button key={filter.value} type="button" className="adm-tab" aria-pressed={status === filter.value} onClick={() => setStatus(filter.value)}>{filter.label} {(filter.value === 'to_test' || filter.value === 'retest' || filter.value === 'expiring') && countOf(filter.value) > 0 && status !== filter.value ? <span className="adm-count-badge">{countOf(filter.value)}</span> : <span className="adm-tab-n">{countOf(filter.value)}</span>}</button>)}
         </div>
-        {status === 'retest' && <p className="adm-hint">Codes vérifiés il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
+        {status === 'retest' && <p className="adm-hint">Codes à source vérifiée il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
         {status === 'expiring' && <p className="adm-hint">Codes dont la date de fin tombe dans les {ADMIN_EXPIRY_DAYS} prochains jours. Cherche chez le créateur s’il a donné un nouveau code, pour le remplacer à temps.</p>}
         {status === 'expired' && <p className="adm-hint">Codes encore publiés dont la date de fin est passée. Le site les range déjà dans « Codes expirés », hors de la liste principale : revérifie-les (corrige la date si le créateur l’a prolongée) ou archive-les.</p>}
         <div className="adm-toolbar">

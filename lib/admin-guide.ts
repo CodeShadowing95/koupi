@@ -40,7 +40,7 @@ export const guideChapters: GuideChapter[] = [
   {
     slug: 'vie-d-un-code', part: 'start', title: 'La vie d’un code', minutes: 3,
     summary: 'Les quatre statuts d’un code et ce qui est visible sur le site.',
-    goals: ['Connaître les statuts En attente, À tester, Vérifié et Rejeté', 'Savoir ce que voit un visiteur', 'Savoir quand rejeter'],
+    goals: ['Connaître les statuts En attente, À tester, Source vérifiée et Rejeté', 'Savoir ce que voit un visiteur', 'Savoir quand rejeter'],
   },
   {
     slug: 'propositions', part: 'moderate', title: 'Traiter les propositions', minutes: 5,
@@ -51,7 +51,7 @@ export const guideChapters: GuideChapter[] = [
   {
     slug: 'codes', part: 'moderate', title: 'Tester et tenir les codes', minutes: 5,
     summary: 'Tester un code, le marquer « Marche » ou « Ne marche pas », le modifier et le retester.',
-    goals: ['Tester un code sans se tromper', 'Ajouter un code à la main', 'Enregistrer une offre donnée par un lien, sans code', 'Ajouter un code trouvé chez la marque, sans créateur', 'Garder les codes vérifiés à jour tous les 30 jours', 'Voir les codes les plus copiés et ceux qui expirent', 'Savoir d’où vient chaque code'],
+    goals: ['Tester un code sans se tromper', 'Ajouter un code à la main', 'Enregistrer une offre donnée par un lien, sans code', 'Ajouter un code trouvé chez la marque, sans créateur', 'Garder les sources vérifiées à jour tous les 30 jours', 'Voir les codes les plus copiés et ceux qui expirent', 'Savoir d’où vient chaque code'],
     practice: { href: '/admin/codes?status=to_test', label: 'Voir les codes à tester' },
   },
   {

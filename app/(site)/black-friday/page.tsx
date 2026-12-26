@@ -5,15 +5,18 @@ import { bestCodesByFamily, blackFridayDate, cyberMondayDate, frenchDay } from '
 import { PageHead } from '@/components/site/page-head';
 import { SeasonCodes } from '@/components/site/season-codes';
 import { daysUntil } from '@/lib/season-banner';
+import { hasActiveCode, seasonRobots } from '@/lib/season-window';
 import { VoteInvite } from '@/components/site/vote-invite';
 
 // Page saisonnière à adresse fixe : elle reprend l'année en cours toute seule, Google garde ainsi l'historique de l'adresse.
 const year = () => new Date().getUTCFullYear();
 
 export async function generateMetadata(): Promise<Metadata> {
+  const { codes } = await getCatalog();
+  const robots = seasonRobots('black-friday', new Date(), hasActiveCode(codes));
   const title = `Codes promo Black Friday ${year()} : les codes des créateurs · Merkod`;
   const description = `Le meilleur code promo de créateur pour chaque outil en ligne pendant le Black Friday ${year()} : VPN, hébergement, IA, montage… Chaque code est vérifié et relié à la vidéo d’où il vient.`;
-  return { title, description, alternates: { canonical: routes.blackFriday }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: routes.blackFriday }, openGraph: { title, description }, ...(robots ? { robots } : {}) };
 }
 
 export default async function BlackFriday() {
