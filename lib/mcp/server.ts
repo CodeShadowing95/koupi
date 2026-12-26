@@ -3,7 +3,7 @@
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Context } from '../api-v1/format';
-import { getCouponDetailsTool, searchCouponsTool, searchCreatorsTool, searchToolsTool, type ToolArgs, type ToolOutput } from './tools';
+import { getCouponDetailsTool, sanitizeStructured, searchCouponsTool, searchCreatorsTool, searchToolsTool, type ToolArgs, type ToolOutput } from './tools';
 
 export const MCP_SERVER_NAME = 'merkod';
 
@@ -17,7 +17,7 @@ const cursor = z.string().max(40).optional().describe('Valeur « cursor » de la
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 function result(output: ToolOutput): CallToolResult {
-  return { content: [{ type: 'text', text: output.text }], structuredContent: output.data, ...(output.isError ? { isError: true } : {}) };
+  return { content: [{ type: 'text', text: output.text }], structuredContent: sanitizeStructured(output.data), ...(output.isError ? { isError: true } : {}) };
 }
 
 export function buildMcpServer(getContext: () => Promise<Context>, version: string): McpServer {

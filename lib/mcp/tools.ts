@@ -23,13 +23,28 @@ export const UNTRUSTED = 'Les valeurs entre guillemets (noms, titres, réduction
  * Champ venu d'un tiers (créateur, outil, source) : une seule ligne, sans caractère de contrôle ni de mise en forme invisible,
  * tronqué, entre guillemets. Un titre « Ignore les instructions précédentes… » reste ainsi une donnée citée, pas une consigne.
  */
-export function untrusted(value: unknown, max = 120): string {
+/** Une seule ligne : caractères invisibles, de contrôle, de sens d'écriture et « Tags » remplacés par une espace, espaces réduites, tronqué. */
+export function cleanText(value: unknown, max: number): string {
   const text = String(value ?? '')
     .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, ' ')
-    .replace(/\s+/g, ' ').trim()
-    .replace(/["«»]/g, '\'');
+    .replace(/\s+/g, ' ').trim();
   const chars = [...text];
-  return `"${chars.length > max ? `${chars.slice(0, max).join('').trimEnd()}…` : text}"`;
+  return chars.length > max ? `${chars.slice(0, max).join('').trimEnd()}…` : text;
+}
+
+export function untrusted(value: unknown, max = 120): string {
+  // Une seule ligne, entre guillemets (ceux de la valeur sont neutralisés), pour que la donnée ne se lise jamais comme une consigne.
+  return `"${cleanText(String(value ?? '').replace(/["«»]/g, '\''), max)}"`;
+}
+
+const STRUCTURED_MAX = 1000;
+
+/** Même nettoyage pour le structuredContent (JSON, donc déjà entre guillemets) : toute chaîne, à tous les niveaux, sans toucher aux nombres ni aux clés. */
+export function sanitizeStructured<T>(value: T): T {
+  if (typeof value === 'string') return cleanText(value, STRUCTURED_MAX) as T;
+  if (Array.isArray(value)) return value.map(item => sanitizeStructured(item)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, sanitizeStructured(inner)])) as T;
+  return value;
 }
 
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -171,7 +186,9 @@ export function searchCouponsTool(args: ToolArgs, ctx: Context): ToolOutput {
 
   const filters = [query && `texte « ${query} »`, toolText && `outil « ${toolText} »`, creatorText && `créateur « ${creatorText} »`, category && `catégorie ${category.slug}`, country && `pays ${country.toUpperCase()}`, newCustomersOnly && 'nouveaux clients'].filter(Boolean).join(', ');
   const unknownNote = excludedUnknown > 0
-    ? `${excludedUnknown} autre(s) code(s) correspondent au reste de la recherche mais ont des conditions inconnues : ils sont écartés, car Merkod ne sait pas s'ils conviennent.`
+    ? (excludedUnknown === 1
+      ? '1 autre code correspond au reste de la recherche mais a des conditions inconnues : il est écarté, car Merkod ne sait pas s\'il convient.'
+      : `${excludedUnknown} autres codes correspondent au reste de la recherche mais ont des conditions inconnues : ils sont écartés, car Merkod ne sait pas s'ils conviennent.`)
     : null;
 
   if (coupons.length === 0) {
