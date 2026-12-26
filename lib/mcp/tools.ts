@@ -25,7 +25,7 @@ export const UNTRUSTED = 'Les valeurs entre guillemets (noms, titres, réduction
  */
 export function untrusted(value: unknown, max = 120): string {
   const text = String(value ?? '')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, ' ')
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, ' ')
     .replace(/\s+/g, ' ').trim()
     .replace(/["«»]/g, '\'');
   const chars = [...text];

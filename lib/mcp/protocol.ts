@@ -6,6 +6,7 @@ export const isMcpPath = (pathname: string) => pathname === MCP_PATH || pathname
 /** Codes d'erreur JSON-RPC : ceux du protocole, puis la plage « erreur du serveur » (-32000 à -32099) pour nos refus. */
 export const RPC_SERVER_ERROR = -32000;
 export const RPC_INTERNAL_ERROR = -32603;
+export const RPC_METHOD_NOT_FOUND = -32601;
 export const RPC_PARSE_ERROR = -32700;
 export const RPC_INVALID_REQUEST = -32600;
 

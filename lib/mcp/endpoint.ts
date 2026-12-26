@@ -6,10 +6,14 @@ import { clientHash } from '../client';
 import { MCP_RULE, consumeRateLimit } from '../rate-limit';
 import type { ApiDeps } from '../api-v1/serve';
 import { corsHeaders, isOriginAllowed } from './origin';
-import { RPC_INTERNAL_ERROR, RPC_INVALID_REQUEST, RPC_PARSE_ERROR, RPC_SERVER_ERROR, rpcError } from './protocol';
+import { RPC_INTERNAL_ERROR, RPC_INVALID_REQUEST, RPC_METHOD_NOT_FOUND, RPC_PARSE_ERROR, RPC_SERVER_ERROR, rpcError } from './protocol';
 import { buildMcpServer } from './server';
 
 export type McpDeps = ApiDeps & { version: string; allowedOrigins: () => string[] };
+
+/** Méthodes qui ne lisent ni catalogue ni base : seules exemptées de la limite de débit. */
+const FREE_METHODS = new Set(['initialize', 'ping', 'tools/list']);
+export const isFreeMethod = (method: unknown): boolean => typeof method === 'string' && (FREE_METHODS.has(method) || method.startsWith('notifications/'));
 
 /** Plafond du corps d'une requête : un appel d'outil tient en quelques centaines d'octets. */
 export const MCP_MAX_BODY_BYTES = 64 * 1024;
@@ -63,8 +67,11 @@ export function createMcpEndpoint(deps: McpDeps): (request: Request) => Promise<
         try { message = JSON.parse(body); } catch { return reply(400, rpcError(RPC_PARSE_ERROR, 'Parse error: Invalid JSON'), cors); }
         if (Array.isArray(message)) return reply(400, rpcError(RPC_INVALID_REQUEST, 'Les lots de requêtes ne sont pas acceptés : envoie un message par requête.'), cors);
 
-        // Seuls les appels d'outils comptent (une unité chacun) : initialize, tools/list, ping et notifications ne touchent pas la base.
-        if ((message as { method?: unknown } | null)?.method === 'tools/call') {
+        // Liste explicite des méthodes bon marché, exemptées : tout le reste (appel d'outil, méthode inconnue, resources/*, prompts/*…) compte.
+        const method = (message as { method?: unknown } | null)?.method;
+        // Un abonnement (subscriptions/listen) est un flux long : refusé, ce serveur n'a rien à pousser.
+        if (method === 'subscriptions/listen') return reply(400, { ...rpcError(RPC_METHOD_NOT_FOUND, 'Les abonnements ne sont pas pris en charge par ce serveur.'), id: (message as { id?: unknown }).id ?? null }, cors);
+        if (!isFreeMethod(method)) {
           const salt = deps.salt();
           if (!salt) return reply(503, rpcError(RPC_SERVER_ERROR, 'Le serveur MCP est momentanément indisponible.'), cors);
           // Si le compteur ne répond pas, on sert quand même : une panne de limite de débit ne doit pas couper une lecture publique.
