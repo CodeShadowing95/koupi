@@ -6,6 +6,8 @@ import { blackFridayDate, frenchDay } from '@/lib/black-friday';
 import { christmasDate } from '@/lib/christmas';
 import { daysUntil } from '@/lib/season-banner';
 import { KIT_LABEL, kitCodes, kitKindOf, kitPath, kitYear, type KitKind } from '@/lib/season-kit';
+import { getDb } from '@/db';
+import { kitUnlocked } from '@/lib/season-kit-server';
 import { seasonRobots } from '@/lib/season-window';
 import { routes } from '@/lib/routes';
 import { plural } from '@/lib/ui';
@@ -22,6 +24,8 @@ type Params = { params: Promise<{ slug: string; season: string }> };
 async function load(slug: string, season: string) {
   const kind = kitKindOf(season);
   if (!kind) return null;
+  // Kit réservé aux pages revendiquées : sinon, 404 comme pour un kit inconnu.
+  if (!await kitUnlocked(getDb(), slug)) return null;
   const { codes, tools } = await getCatalog();
   const own = codes.filter(code => code.creatorSlug === slug);
   if (!own.length) return null;

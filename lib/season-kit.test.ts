@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kitCodes, kitDescription, kitKindForSeason, kitKindOf, kitPath, kitTitle, kitYear } from './season-kit';
+import { kitAllowed, kitCodes, kitDescription, kitKindForSeason, kitKindOf, kitPath, kitTitle, kitYear } from './season-kit';
 
 const code = (over: Partial<Parameters<typeof kitCodes>[0][number]> & { toolSlug: string }) => ({
   status: 'verified' as const, expiresOn: null, discount: '-20 %', success: 50, ...over,
@@ -79,5 +79,17 @@ describe('titres et adresses', () => {
   it('nomme la saison', () => {
     expect(kitTitle('noel', 2026)).toBe('Mes codes promo de Noël 2026');
     expect(kitPath('lea', 'black-friday')).toBe('/@lea/black-friday');
+  });
+});
+
+describe('kitAllowed', () => {
+  it('ouvre le kit seulement avec un compte prouvé par la bio', () => {
+    expect(kitAllowed([{ claimStatus: 'verified' }])).toBe(true);
+    expect(kitAllowed([{ claimStatus: 'none' }, { claimStatus: 'verified' }])).toBe(true);
+  });
+  it('le ferme à une page non revendiquée, en cours de preuve ou provisoire (sans compte)', () => {
+    expect(kitAllowed([{ claimStatus: 'none' }])).toBe(false);
+    expect(kitAllowed([{ claimStatus: 'pending' }])).toBe(false);
+    expect(kitAllowed([])).toBe(false);
   });
 });
