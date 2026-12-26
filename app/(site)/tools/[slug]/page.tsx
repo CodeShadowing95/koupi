@@ -5,6 +5,7 @@ import { isPublic, type Code } from '@/lib/data';
 import { getCatalog } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
 import { isTrusted, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle, votesSummary } from '@/lib/tool-page';
+import { ConditionTags } from '@/components/site/condition-tags';
 import { TearTicket } from '@/components/site/coupon';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
 import { ToolSeal } from '@/components/site/tool-logo';
@@ -103,7 +104,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                   </span>
                 </div>
                 <span className="k-ticket-discount">{best.discount}</span>
-                <div className="k-ticket-meta"><span>Lien du créateur ouvert tel quel</span></div>
+                <div className="k-ticket-meta"><span>Lien du créateur ouvert tel quel</span><ConditionTags code={best} /></div>
               </TearTicket>
             ) : empty && (
               <div className="k-empty">

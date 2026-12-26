@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CodeConditions } from './code-conditions';
 import { EMPTY_CONDITIONS } from './code-conditions';
-import { applyConditionFilters, conditionFilterOptions, conditionFiltersToParams, MIN_CODES_FOR_FILTER, NO_CONDITION_FILTERS, parseConditionFilters } from './explore-conditions';
+import { applyConditionFilters, effectiveConditionFilters, conditionFilterOptions, conditionFiltersToParams, MIN_CODES_FOR_FILTER, NO_CONDITION_FILTERS, parseConditionFilters } from './explore-conditions';
 
 type Item = { id: string; conditions?: CodeConditions };
 const item = (id: string, conditions?: Partial<CodeConditions>): Item => ({ id, ...(conditions ? { conditions: { ...EMPTY_CONDITIONS, ...conditions } } : {}) });
@@ -50,5 +50,22 @@ describe('adresse', () => {
     expect(parseConditionFilters({ country: 'FRA' })).toEqual(NO_CONDITION_FILTERS);
     expect(conditionFiltersToParams({ newCustomers: true, country: 'FR' }, new URLSearchParams('shelf=fresh')).toString()).toBe('shelf=fresh&nc=1&country=FR');
     expect(conditionFiltersToParams(NO_CONDITION_FILTERS, new URLSearchParams()).toString()).toBe('');
+  });
+});
+
+describe('effectiveConditionFilters', () => {
+  const none = { newCustomers: null, countries: [] };
+  const some = { newCustomers: 12, countries: [{ code: 'FR', name: 'France', count: 12 }] };
+
+  it('ignore les paramètres d’adresse quand le filtre n’est pas montré (sous le seuil)', () => {
+    expect(effectiveConditionFilters({ newCustomers: true, country: 'FR' }, none)).toEqual(NO_CONDITION_FILTERS);
+    const codes = many(3, i => item(`a${i}`, { newCustomersOnly: true, countries: ['FR'] }));
+    const active = effectiveConditionFilters({ newCustomers: true, country: 'FR' }, conditionFilterOptions(codes));
+    expect(applyConditionFilters(codes, active)).toBe(codes);
+  });
+
+  it('garde les filtres montrés et écarte un pays absent des options', () => {
+    expect(effectiveConditionFilters({ newCustomers: true, country: 'FR' }, some)).toEqual({ newCustomers: true, country: 'FR' });
+    expect(effectiveConditionFilters({ newCustomers: false, country: 'DE' }, some)).toEqual(NO_CONDITION_FILTERS);
   });
 });

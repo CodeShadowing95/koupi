@@ -34,6 +34,17 @@ export function conditionFilterOptions(codes: Pick<Code, 'conditions'>[]): Condi
   };
 }
 
+/**
+ * Les filtres vraiment actifs : un filtre dont le chip n'est pas montré (moins de MIN_CODES_FOR_FILTER codes) est ignoré,
+ * même s'il vient de l'adresse (?nc=1, ?country=XX), pour ne jamais vider la liste sans que le visiteur puisse le défaire.
+ */
+export function effectiveConditionFilters(filters: ConditionFilters, options: ConditionFilterOptions): ConditionFilters {
+  return {
+    newCustomers: filters.newCustomers && options.newCustomers !== null,
+    country: options.countries.some(country => country.code === filters.country) ? filters.country : '',
+  };
+}
+
 /** Garde les codes qui répondent aux filtres choisis ; sans filtre, la liste est rendue telle quelle. */
 export function applyConditionFilters<T extends Pick<Code, 'conditions'>>(codes: T[], filters: ConditionFilters): T[] {
   if (!filters.newCustomers && !filters.country) return codes;

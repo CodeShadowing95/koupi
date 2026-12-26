@@ -2,6 +2,7 @@
 // Chaque champ est choisi un par un : un nouveau champ du catalogue n'apparaît jamais ici sans qu'on l'ajoute exprès.
 // Jamais d'e-mail, d'IP hachée, de note interne, de coût d'IA, de compteur privé, ni de code en attente ou rejeté.
 import { codeBadge } from '../code-badge';
+import { hasConditions, type DiscountKind } from '../code-conditions';
 import { expiryOf } from '../code-expiry';
 import { isPublic, type Catalog, type Code, type Tool } from '../data';
 import { routes } from '../routes';
@@ -30,8 +31,8 @@ export type PublicCoupon = {
   source: { url: string; title: string; platform: string | null; podcast: string | null };
   /** « creator » : donné par un créateur ; « merkod » : trouvé par Merkod, sans créateur. */
   origin: 'creator' | 'merkod';
-  /** Conditions de l'offre. null = inconnues (aucune information n'est donnée tant que le catalogue ne les connaît pas). */
-  conditions: null;
+  /** Conditions de l'offre. null = inconnues (aucune condition renseignée), pas « sans condition ». Dans l'objet, chaque champ null est inconnu ; newCustomersOnly false veut dire « non ». */
+  conditions: { newCustomersOnly: boolean | null; minPurchase: string | null; countries: string[] | null; discountKind: DiscountKind | null } | null;
   /** Page Merkod où le coupon est présenté. */
   url: string;
 };
@@ -73,7 +74,7 @@ export function toCoupon(code: Code, ctx: Context): PublicCoupon {
     expired: expiryOf(code.expiresOn, ctx.now).state === 'expired',
     source: { url: code.source, title: code.sourceTitle, platform, podcast: code.podcast ?? null },
     origin: code.foundByMerkod ? 'merkod' : 'creator',
-    conditions: null,
+    conditions: code.conditions && hasConditions(code.conditions) ? { ...code.conditions } : null,
     url: absolute(ctx, routes.tool(code.toolSlug)),
   };
 }

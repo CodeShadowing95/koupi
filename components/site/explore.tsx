@@ -14,7 +14,7 @@ import {
   categoryChips, closeIntro, totalVotes, DEFAULT_EXPLORE, exploreCodes, exploreTitle, exploreToParams, readIntroClosed,
   type ExploreState,
 } from '@/lib/explore';
-import { applyConditionFilters, conditionFilterOptions, conditionFiltersToParams, NO_CONDITION_FILTERS, type ConditionFilters } from '@/lib/explore-conditions';
+import { applyConditionFilters, conditionFilterOptions, conditionFiltersToParams, effectiveConditionFilters, NO_CONDITION_FILTERS, type ConditionFilters } from '@/lib/explore-conditions';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
 import { CodeViewToggles, codeGridClass, useCodeViews } from '@/components/site/code-view-toggles';
 import { SeasonBanner } from '@/components/site/season-banner';
@@ -57,9 +57,10 @@ export function Explore({ codes, tools, families, categories, initial, initialCo
   const votes = useMemo(() => new Intl.NumberFormat('fr-FR').format(totalVotes(codes)).replace(/\s/g, '\u00a0'), [codes]);
   // Filtres de conditions : proposés seulement s'ils réduisent vraiment la liste (au moins 10 codes portent l'information).
   const filterOptions = useMemo(() => conditionFilterOptions(codes), [codes]);
-  const results = useMemo(() => applyConditionFilters(exploreCodes(codes, tools, state, now), conditions), [codes, tools, state, conditions, now]);
+  const activeConditions = useMemo(() => effectiveConditionFilters(conditions, filterOptions), [conditions, filterOptions]);
+  const results = useMemo(() => applyConditionFilters(exploreCodes(codes, tools, state, now), activeConditions), [codes, tools, state, activeConditions, now]);
   const visible = results.slice(0, limit);
-  const chips = useMemo(() => categoryChips(applyConditionFilters(exploreCodes(codes, tools, { ...state, category: '' }, now), conditions), tools, categories, state.family), [codes, tools, categories, state, conditions, now]);
+  const chips = useMemo(() => categoryChips(applyConditionFilters(exploreCodes(codes, tools, { ...state, category: '' }, now), activeConditions), tools, categories, state.family), [codes, tools, categories, state, activeConditions, now]);
   const familyName = useMemo(() => new Map(families.map(family => [family.slug, family.name])), [families]);
   const creatorName = useMemo(() => new Map(codes.map(code => [code.creatorSlug, code.creator])), [codes]);
   const toolSite = useMemo(() => new Map(tools.map(tool => [tool.slug, tool.website])), [tools]);
@@ -81,10 +82,10 @@ export function Explore({ codes, tools, families, categories, initial, initialCo
 
   // L'adresse suit ce qu'on regarde : un lien partagé rouvre la même vue. Chaque changement repart du haut.
   useEffect(() => {
-    const params = conditionFiltersToParams(conditions, exploreToParams(state)).toString();
+    const params = conditionFiltersToParams(activeConditions, exploreToParams(state)).toString();
     window.history.replaceState(null, '', params ? `?${params}` : window.location.pathname);
     setLimit(PAGE);
-  }, [state, conditions]);
+  }, [state, activeConditions]);
 
   // Défilement infini : douze coupons de plus quand le bas de la grille approche.
   useEffect(() => {
@@ -132,12 +133,12 @@ export function Explore({ codes, tools, families, categories, initial, initialCo
               </button>
             ))}
             {filterOptions.newCustomers !== null && (
-              <button type="button" className="k-ex-chip" aria-pressed={conditions.newCustomers} onClick={() => setConditions(current => ({ ...current, newCustomers: !current.newCustomers }))}>
+              <button type="button" className="k-ex-chip" aria-pressed={activeConditions.newCustomers} onClick={() => setConditions(current => ({ ...current, newCustomers: !current.newCustomers }))}>
                 Nouveaux clients<small>{filterOptions.newCustomers}</small>
               </button>
             )}
             {filterOptions.countries.map(country => (
-              <button key={country.code} type="button" className="k-ex-chip" aria-pressed={conditions.country === country.code}
+              <button key={country.code} type="button" className="k-ex-chip" aria-pressed={activeConditions.country === country.code}
                 onClick={() => setConditions(current => ({ ...current, country: current.country === country.code ? '' : country.code }))}>
                 {country.name}<small>{country.count}</small>
               </button>
