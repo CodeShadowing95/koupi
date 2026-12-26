@@ -2,6 +2,7 @@
 // Les données viennent de la base (lib/catalog-db.ts), chargées côté serveur par getCatalog() (lib/catalog-server.ts).
 import type { CreatorLevel } from './verification';
 import type { CodeOrigin } from './code-origin';
+import type { CodeConditions } from './code-conditions';
 import { EXACT, foldText, matchScore } from './fuzzy-search';
 
 /** family : slug de la famille de la catégorie (ADR-0026), null si elle n'est pas rangée. */
@@ -44,6 +45,8 @@ export type Code = {
   podcast?: string;
   /** Univers de l'outil (ADR-0046), absent = « Outils en ligne ». */
   universe?: string;
+  /** Conditions connues du code (ADR-0052). Absent tant qu'aucune n'est renseignée : « inconnu » n'est jamais « sans condition ». */
+  conditions?: CodeConditions;
 };
 export type Catalog = {
   categories: Category[];

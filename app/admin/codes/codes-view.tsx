@@ -17,6 +17,7 @@ import { AdminDrawer, DetailList, openOnClick } from '@/components/admin-drawer'
 import { RefreshButton } from '@/components/admin-refresh-button';
 import { CODE_ORIGINS, CODE_ORIGIN_LABELS, isCodeOrigin, type CodeOrigin } from '@/lib/code-origin';
 import { calendarDay, parisDate } from '@/lib/paris-date';
+import type { ConditionSuggestion } from '@/lib/code-conditions';
 
 const statusLabel: Record<Code['status'], { label: string; className: string }> = {
   verified: { label: 'Source vérifiée', className: 'adm-pill adm-pill-ok' },
@@ -54,7 +55,7 @@ const sortFields: SortField<WithCopies>[] = [
 ];
 const isFilter = (value: string | null): value is Filter => filters.some(filter => filter.value === value);
 
-export function CodesView({ codes: rows, tools, categories, copies, ai }: { codes: Code[]; tools: ToolOption[]; categories: Category[]; copies: Record<string, number>; ai: { active: boolean; label: string } }) {
+export function CodesView({ codes: rows, tools, categories, copies, ai, suggestions = {} }: { codes: Code[]; tools: ToolOption[]; categories: Category[]; copies: Record<string, number>; ai: { active: boolean; label: string }; suggestions?: Record<string, ConditionSuggestion> }) {
   const codes: WithCopies[] = rows.map(code => ({ ...code, copies: copies[code.id] ?? 0 }));
   const stale = new Set(staleCodes(codes).map(code => code.id));
   const countOf = (value: Filter) => codes.filter(code => matchesFilter(code, value, stale)).length;
@@ -200,7 +201,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
             {selected.note && <p className="adm-detail-quote">Note : {selected.note}</p>}
           </>}
         </AdminDrawer>
-        <CodeEditor target={editing} tools={tools} categories={categories} creators={creators} existing={codes} ai={ai} onClose={() => setEditing(null)} />
+        <CodeEditor target={editing} tools={tools} categories={categories} creators={creators} existing={codes} ai={ai} suggestions={suggestions} onClose={() => setEditing(null)} />
       </div>
     </main>
   );

@@ -8,6 +8,7 @@ import { MERKOD_FOUND_NAME, MERKOD_FOUND_SLUG } from './merkod-found';
 import { isRemovedCreator, REMOVED_CREATOR_ERROR } from './removed-creators';
 import { isValidDay, todayInParis } from './code-expiry';
 import { codeFormatError, normalizeCode } from './code-format';
+import { conditionsFromRow, describeConditionChanges, EMPTY_CONDITIONS, parseCodeConditions, type CodeConditions } from './code-conditions';
 
 export type CodeStatus = typeof CODE_STATUSES[number];
 export type NewTool = { name: string; categorySlug: string; website: string };
@@ -26,6 +27,8 @@ export type CodeInput = {
   note: string | null;
   /** Date de fin AAAA-MM-JJ, null si le code n'en a pas. */
   expiresOn?: string | null;
+  /** Conditions du code (ADR-0052). Absent : on ne touche pas à celles qui existent. Un champ nul reste « inconnu ». */
+  conditions?: CodeConditions;
 };
 
 type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -66,7 +69,9 @@ export function parseCodeInput(body: Record<string, unknown>): Parsed<CodeInput>
   if (expiresOn && !isValidDay(expiresOn)) return { ok: false, error: 'La date de fin doit être une date valide.' };
   const status = body.status ?? 'to_test';
   if (!isStatus(status)) return { ok: false, error: 'Statut invalide.' };
-  return { ok: true, data: { ...(newTool ? { newTool } : { toolSlug }), creatorName, code, discount, sourceUrl, sourceTitle, creatorLink: creatorLink || null, status, note: text(body.note, 1000) || null, expiresOn: expiresOn || null } };
+  const conditions = 'conditions' in body ? parseCodeConditions(body.conditions) : null;
+  if (conditions && !conditions.ok) return { ok: false, error: conditions.error };
+  return { ok: true, data: { ...(newTool ? { newTool } : { toolSlug }), creatorName, code, discount, sourceUrl, sourceTitle, creatorLink: creatorLink || null, status, note: text(body.note, 1000) || null, expiresOn: expiresOn || null, ...(conditions ? { conditions: conditions.value } : {}) } };
 }
 
 async function resolveTool(db: Db, input: Pick<CodeInput, 'toolSlug' | 'newTool'>): Promise<Parsed<string>> {
@@ -166,8 +171,9 @@ export async function createCode(db: Db, input: CodeInput, options: { submission
     creatorLink: input.creatorLink, status: input.status, note: input.note, submissionId: options.submissionId ?? null, expiresOn: input.expiresOn ?? null,
     origin: options.submissionId ? 'submission' : 'manual',
     lastTestedAt: testedAt(input.status, null, null),
+    ...conditionColumns(input.conditions),
   }).returning({ id: codes.id });
-  await db.insert(codeLogs).values({ codeId: created.id, action: 'create', nextStatus: input.status });
+  await db.insert(codeLogs).values({ codeId: created.id, action: 'create', nextStatus: input.status, note: input.conditions ? describeConditionChanges(EMPTY_CONDITIONS, input.conditions) : null });
 
   if (options.submissionId) {
     const [previous] = await db.select({ status: submissions.status }).from(submissions).where(eq(submissions.id, options.submissionId)).limit(1);
@@ -175,6 +181,11 @@ export async function createCode(db: Db, input: CodeInput, options: { submission
     await db.insert(moderationLogs).values({ submissionId: options.submissionId, action: 'approve', previousStatus: previous?.status ?? null, nextStatus: 'approved', note: input.note });
   }
   return { ok: true, data: { id: created.id } };
+}
+
+/** Colonnes des conditions à écrire ; rien du tout quand le formulaire n'en parle pas (les conditions en base restent). */
+function conditionColumns(conditions: CodeConditions | undefined) {
+  return conditions ? { newCustomersOnly: conditions.newCustomersOnly, minPurchase: conditions.minPurchase, countries: conditions.countries, discountKind: conditions.discountKind } : {};
 }
 
 async function currentCode(db: Db, id: string): Promise<CodeRow | undefined> {
@@ -198,8 +209,10 @@ export async function updateCode(db: Db, id: string, input: CodeInput): Promise<
     creatorLink: input.creatorLink, status: input.status, note: input.note, updatedAt: new Date(),
     lastTestedAt: testedAt(input.status, current.status, current.lastTestedAt),
     ...(input.expiresOn !== undefined ? { expiresOn: input.expiresOn } : {}),
+    ...conditionColumns(input.conditions),
   }).where(eq(codes.id, id));
-  await db.insert(codeLogs).values({ codeId: id, action: 'edit', previousStatus: current.status, nextStatus: input.status });
+  const conditionNote = input.conditions ? describeConditionChanges(conditionsFromRow(current), input.conditions) : null;
+  await db.insert(codeLogs).values({ codeId: id, action: 'edit', previousStatus: current.status, nextStatus: input.status, note: conditionNote });
   return { ok: true, data: { id } };
 }
 

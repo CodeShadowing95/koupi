@@ -8,6 +8,7 @@ import type { CreatorLevel } from './verification';
 import { isPublic, successRate, type Catalog, type Category, type Code, type Family, type Tool, type Universe } from './data';
 import { DEFAULT_UNIVERSE } from './universes';
 import { isMerkodFoundSlug } from './merkod-found';
+import { conditionsFromRow, hasConditions } from './code-conditions';
 
 function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'> {
   return level === 'checked' || level === 'verified' ? { creatorLevel: level } : {};
@@ -71,6 +72,7 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean }
     // L'origine ne sert qu'à l'admin : le site public n'en a pas besoin.
     ...(options.includeArchived ? { origin: code.origin } : {}),
     universe: universeOfTool.get(tool.slug) ?? DEFAULT_UNIVERSE,
+    ...(hasConditions(conditionsFromRow(code)) ? { conditions: conditionsFromRow(code) } : {}),
   }));
   const live = codes.filter(code => !code.archived);
 
