@@ -11,7 +11,7 @@ import type { Category, Code, Family, Tool } from '@/lib/data';
 import { routes } from '@/lib/routes';
 import { gsap, MOTION_OK, useGSAP } from '@/lib/gsap';
 import {
-  categoryChips, closeIntro, totalVotes, DEFAULT_EXPLORE, exploreCodes, exploreTitle, exploreToParams, readIntroClosed,
+  categoryChips, closeIntro, DEFAULT_EXPLORE, exploreCodes, exploreTitle, exploreToParams, readIntroClosed,
   type ExploreState,
 } from '@/lib/explore';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
@@ -50,7 +50,6 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
     const familyOf = new Map(tools.map(tool => [tool.slug, tool.family]));
     return bannerPicks(codes.map(code => ({ ...code, family: familyOf.get(code.toolSlug) })), 4);
   }, [season, codes, tools]);
-  const votes = useMemo(() => new Intl.NumberFormat('fr-FR').format(totalVotes(codes)).replace(/\s/g, '\u00a0'), [codes]);
   const results = useMemo(() => exploreCodes(codes, tools, state, now), [codes, tools, state, now]);
   const visible = results.slice(0, limit);
   const chips = useMemo(() => categoryChips(exploreCodes(codes, tools, { ...state, category: '' }, now), tools, categories, state.family), [codes, tools, categories, state, now]);
@@ -142,7 +141,6 @@ export function Explore({ codes, tools, families, categories, initial, now, logo
               </div>
               <div className="k-ex-intro-side">
                 <svg className="k-ex-intro-thumb" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 21h4V9H2v12Zm20-11a2 2 0 0 0-2-2h-6.3l.95-4.57.03-.32a1.5 1.5 0 0 0-.44-1.06L13.17 1 6.59 7.59C6.22 7.95 6 8.45 6 9v10a2 2 0 0 0 2 2h9a2 2 0 0 0 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2Z" /></svg>
-                {votes !== '0' && <span className="k-ex-intro-count"><b>{votes}</b> votes déjà</span>}
                 <button type="button" className="k-ex-intro-ok" onClick={hideIntro}>C’est noté</button>
               </div>
             </section>

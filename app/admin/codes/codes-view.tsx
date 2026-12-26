@@ -2,7 +2,7 @@
 import { LinkOfferTag } from '@/components/admin-link-offer-tag';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Category, Code } from '@/lib/data';
+import { isPublic, type Category, type Code } from '@/lib/data';
 import type { ToolOption } from '@/lib/codes-admin';
 import { CodeEditor, type EditorTarget } from '@/components/admin-code-editor';
 import { matchesSearch } from '@/lib/admin-search';
@@ -26,7 +26,7 @@ const statusLabel: Record<Code['status'], { label: string; className: string }> 
 };
 type Filter = 'all' | 'archived' | 'retest' | 'expiring' | 'expired' | Code['status'];
 const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Source vérifiée' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
+  { value: 'all', label: 'Tous' }, { value: 'to_test', label: 'À tester' }, { value: 'retest', label: 'À retester' }, { value: 'pending', label: 'En attente' }, { value: 'verified', label: 'Source vérifiée' }, { value: 'expiring', label: 'Expire bientôt' }, { value: 'expired', label: 'Expirés encore publiés' }, { value: 'rejected', label: 'Rejetés' }, { value: 'archived', label: 'Archivés' },
 ];
 const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (filter === 'archived') return Boolean(code.archived);
@@ -34,12 +34,13 @@ const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
   if (code.archived) return false;
   // Un code rejeté ne compte pas dans les dates de fin : il n'est déjà plus sur le site.
   if (filter === 'expiring') return code.status !== 'rejected' && adminExpiry(code.expiresOn) === 'soon';
-  if (filter === 'expired') return code.status !== 'rejected' && adminExpiry(code.expiresOn) === 'expired';
+  // Expirés encore publiés : la date de fin est passée mais le site montre toujours le code (vérifié ou à tester).
+  if (filter === 'expired') return isPublic(code) && adminExpiry(code.expiresOn) === 'expired';
   return filter === 'all' || code.status === filter;
 };
 const statusTone: Record<Code['status'], Tone> = { verified: 'ok', to_test: 'warn', pending: 'muted', rejected: 'bad' };
 const shortTested = (iso: string | null) => iso ? `testé le ${parisDate(iso, { day: 'numeric', month: 'short' })}` : 'jamais testé';
-const cardMeta = (code: Code, copies: number) => `${code.creator}${copies > 0 ? ` · ${copies} copie${copies > 1 ? 's' : ''}` : ''} · ${code.votes} vote${code.votes > 1 ? 's' : ''}${code.votes > 0 ? ` · ${code.success} %` : ''} · ${shortTested(code.lastTestedAt)}`;
+const cardMeta = (code: Code, copies: number) => `${code.creator}${copies > 0 ? ` · ${copies} copie${copies > 1 ? 's' : ''}` : ''} · ${code.votes} vote${code.votes > 1 ? 's' : ''} depuis toujours${code.votes > 0 ? ` · ${code.success} %` : ''} · ${shortTested(code.lastTestedAt)}`;
 const testedLabel = (iso: string | null) => iso ? `Testé le ${parisDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Jamais testé';
 type WithCopies = Code & { copies: number };
 const sortFields: SortField<WithCopies>[] = [
@@ -47,8 +48,8 @@ const sortFields: SortField<WithCopies>[] = [
   { key: 'code', label: 'Code', value: code => code.code, text: true },
   { key: 'tool', label: 'Outil', value: code => code.tool, text: true },
   { key: 'creator', label: 'Créateur', value: code => code.creator, text: true },
-  { key: 'votes', label: 'Votes', value: code => code.votes },
-  { key: 'success', label: 'Réussite', value: code => code.success },
+  { key: 'votes', label: 'Votes depuis toujours', value: code => code.votes },
+  { key: 'success', label: 'Réussite depuis toujours', value: code => code.success },
   { key: 'tested', label: 'Dernier test', value: code => code.lastTestedAt },
   { key: 'copies', label: 'Copies du mois', value: code => code.copies },
 ];
@@ -116,7 +117,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
         </div>
         {status === 'retest' && <p className="adm-hint">Codes à source vérifiée il y a plus de {RETEST_DAYS} jours, ou jamais testés depuis l’import. Essaie-les à nouveau : « ✓ Marche » remet la date du test à aujourd’hui.</p>}
         {status === 'expiring' && <p className="adm-hint">Codes dont la date de fin tombe dans les {ADMIN_EXPIRY_DAYS} prochains jours. Cherche chez le créateur s’il a donné un nouveau code, pour le remplacer à temps.</p>}
-        {status === 'expired' && <p className="adm-hint">Codes dont la date de fin est passée. Les visiteurs voient « Date de fin passée » : rejette-les, ou corrige la date si le créateur l’a prolongé.</p>}
+        {status === 'expired' && <p className="adm-hint">Codes encore publiés dont la date de fin est passée. Le site les range déjà dans « Codes expirés », hors de la liste principale : revérifie-les (corrige la date si le créateur l’a prolongée) ou archive-les.</p>}
         <div className="adm-toolbar">
           <label htmlFor="code-search" className="sr-only">Rechercher un code</label>
           <input id="code-search" className="adm-search" type="search" placeholder="Rechercher un code, un outil, un créateur…" value={query} onChange={event => setQuery(event.target.value)} />
@@ -135,7 +136,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
           <div className="adm-table-wrap adm-page-enter" key={`table-${current.page}`}>
             <table className="adm-table">
               <thead>
-                <tr><SortHeader sort={sort} field="code">Code</SortHeader><SortHeader sort={sort} field="tool">Outil</SortHeader><th scope="col">Réduction</th><SortHeader sort={sort} field="creator">Créateur</SortHeader><SortHeader sort={sort} field="votes">Votes</SortHeader><SortHeader sort={sort} field="success">Réussite</SortHeader><SortHeader sort={sort} field="copies">Copies</SortHeader><th scope="col">Statut</th><SortHeader sort={sort} field="tested">Test</SortHeader><th scope="col"><span className="sr-only">Actions</span></th></tr>
+                <tr><SortHeader sort={sort} field="code">Code</SortHeader><SortHeader sort={sort} field="tool">Outil</SortHeader><th scope="col">Réduction</th><SortHeader sort={sort} field="creator">Créateur</SortHeader><SortHeader sort={sort} field="votes">Votes (depuis toujours)</SortHeader><SortHeader sort={sort} field="success">Réussite (depuis toujours)</SortHeader><SortHeader sort={sort} field="copies">Copies</SortHeader><th scope="col">Statut</th><SortHeader sort={sort} field="tested">Test</SortHeader><th scope="col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody>
                 {current.items.map(code => (
@@ -191,7 +192,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
             ]} />
             <span className="eyebrow">Tests et dates</span>
             <DetailList items={[
-              { label: 'Votes', value: selected.votes > 0 ? `${selected.votes} vote${selected.votes > 1 ? 's' : ''} · ${selected.success} % de réussite` : 'Aucun vote' },
+              { label: 'Votes', value: selected.votes > 0 ? `${selected.votes} vote${selected.votes > 1 ? 's' : ''} depuis toujours · ${selected.success} % de réussite` : 'Aucun vote' },
               { label: 'Dernier test', value: testedLabel(selected.lastTestedAt) + (stale.has(selected.id) ? ' · à retester' : '') },
               { label: 'Testé au paiement', value: selected.paymentTestedAt && parisDate(selected.paymentTestedAt, { day: 'numeric', month: 'long', year: 'numeric' }) },
               { label: 'Valable jusqu’au', value: selected.expiresOn && `${calendarDay(selected.expiresOn, { day: 'numeric', month: 'long', year: 'numeric' })}${expiryOf(selected.expiresOn).state === 'expired' ? ' · date passée' : ''}` },

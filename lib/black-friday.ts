@@ -2,6 +2,7 @@
 // code de créateur de chaque outil. Les codes des créateurs ne sont pas des offres Black Friday : la page le dit.
 import type { Code, Family, Tool } from './data';
 import { isPublic } from './data';
+import { isExpired } from './code-expiry';
 import { sortToolCodes } from './tool-page';
 
 /** Black Friday : le lendemain du 4e jeudi de novembre (Thanksgiving), à minuit UTC. */
@@ -30,7 +31,7 @@ export type BlackFridayGroup = { family: Family | null; picks: { code: Code; too
  */
 export function bestCodesByFamily(codes: Code[], tools: Tool[], families: Family[], now?: Date): BlackFridayGroup[] {
   const byTool = new Map<string, Code[]>();
-  for (const code of codes) if (isPublic(code)) byTool.set(code.toolSlug, [...(byTool.get(code.toolSlug) ?? []), code]);
+  for (const code of codes) if (isPublic(code) && !isExpired(code.expiresOn, now)) byTool.set(code.toolSlug, [...(byTool.get(code.toolSlug) ?? []), code]);
   const picks = tools
     .filter(tool => byTool.has(tool.slug))
     .map(tool => ({ tool, code: sortToolCodes(byTool.get(tool.slug)!, now)[0] }))

@@ -155,7 +155,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
           <div className="adm-stat-tile"><span>Codes visibles sur le site</span><strong>{stats.visible}</strong><span>{stats.hiddenUniverse > 0 ? `+ ${stats.hiddenUniverse} publiés dans les univers cachés` : `${stats.counts.verified} à source vérifiée, ${stats.counts.to_test} à tester`}</span></div>
           <div className="adm-stat-tile"><span>Outils couverts</span><strong>{stats.coveredTools} <small>/ {stats.tracked}</small></strong><span>au moins un code visible</span></div>
           <div className="adm-stat-tile"><span>Créateurs crédités</span><strong>{stats.creators}</strong><span>avec un code visible</span></div>
-          <div className="adm-stat-tile"><span>Votes des visiteurs</span><strong>{stats.success.votes}</strong><span>sur {stats.success.votedCodes} codes</span></div>
+          <div className="adm-stat-tile"><span>Votes des visiteurs (depuis toujours)</span><strong>{stats.success.votes}</strong><span>sur {stats.success.votedCodes} codes</span></div>
         </div>
 
         <div className="adm-row adm-row-2" style={{ gridTemplateColumns: '1fr' }}>
@@ -202,7 +202,7 @@ export function StatsView({ catalog }: { catalog: Catalog }) {
               : <><BarChart stacked labels={weeklyLabels} series={weeklySeries} summary={weekly.map(week => `Semaine du ${shortDate(week.start)} : ${week.approved} validées, ${week.closed} refusées, ${week.pending} à traiter`).join('. ')} /><Legend series={weeklySeries} /></>}
           </ChartCard>
 
-          <ChartCard id="reliability" title="Fiabilité selon les votes" sub={`Codes par taux de réussite déclaré (${stats.success.votedCodes} codes votés)`}
+          <ChartCard id="reliability" title="Fiabilité selon les votes" sub={`Codes par taux de réussite déclaré depuis toujours (${stats.success.votedCodes} codes votés)`}
             table={{ head: ['Taux de réussite', 'Codes'], rows: reliabilityLabels.map((label, index) => [label, reliabilitySeries[0].data[index]]) }}
             learn={reliability.low > 0
               ? <>{reliability.low} code{reliability.low > 1 ? 's' : ''} sous 50 % : {reliability.low > 1 ? 'ils sont' : 'il est'} dans ta liste « <Link href="/admin">À faire</Link> » s’il{reliability.low > 1 ? 's ont' : ' a'} au moins 2 votes.</>

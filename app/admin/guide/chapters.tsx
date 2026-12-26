@@ -7,6 +7,7 @@ import { FLAG_MAX_SUCCESS, FLAG_MIN_VOTES, RETEST_DAYS, TARGETS } from '@/lib/ad
 import { CLEAR_SCORE, CREATOR_LEVEL_LABELS, MIN_RATINGS, MIN_SUBSCRIBERS, REJECT_BELOW } from '@/lib/verification';
 import { FIRST_READ_DAYS } from '@/lib/podcast-read';
 import { ADMIN_EXPIRY_DAYS } from '@/lib/code-expiry';
+import { QUALITY_SEARCH_DAYS, QUALITY_TOP_SEARCHES } from '@/lib/catalog-quality';
 import { SITE_PAGES } from '@/lib/site-pages';
 
 /** Faux bouton : même apparence que dans l'admin, mais rien ne se passe au clic. */
@@ -215,6 +216,29 @@ function Propositions() {
   </>;
 }
 
+function Signalements() {
+  return <>
+    <Section id="quoi" title="D’où viennent les signalements">
+      <p>Sur chaque code du site, à côté du vote, le bouton <b>Signaler un problème</b> ouvre une petite fenêtre : le visiteur choisit un motif (refusé au paiement, code expiré, lien cassé, mauvais créateur, conditions inexactes, autre) et peut ajouter une note de 500 caractères au plus. Chaque signalement arrive dans <Link href="/admin/signalements">Signalements</Link>, sous Codes dans le menu, et le nombre à côté de « Signalements » compte ceux qui attendent.</p>
+      <Callout tone="why" title="Un signalement n’est pas une preuve">Un visiteur peut se tromper : un code peut être refusé parce qu’il a déjà servi, ou parce que le panier ne remplit pas une condition. Le signalement dit où regarder, il ne dit pas ce qui est vrai. Essaie le code avant de décider.</Callout>
+    </Section>
+    <Section id="auto" title="Ce que fait Merkod tout seul">
+      <p>Un seul signalement ne change rien. Quand <b>3 personnes différentes</b> signalent le même code <b>en 14 jours</b>, un code à source vérifiée repasse automatiquement <b>« À tester »</b> : il reste visible, avec la mention « à tester », jusqu’à ce que tu l’essaies. L’historique du code (journal) dit pourquoi. Les signalements d’une même personne ne comptent qu’une fois ; un signalement que tu écartes ou que tu as déjà traité ne compte plus, ni ceux d’avant ton dernier test du code.</p>
+      <Callout tone="warn" title="Une règle qui peut se tromper">Les personnes sont comptées par adresse (sans jamais la garder en clair) : quelqu’un qui change d’adresse peut compter pour plusieurs. Le journal du code le rappelle, et le passage « À tester » ne retire rien : teste le code, c’est tout.</Callout>
+    </Section>
+    <Section id="traiter" title="Traiter un signalement">
+      <Steps>
+        <Step title="Lis le motif et la note">Le motif, la note du visiteur, le code, l’outil et le créateur sont sur la carte. Le détail (clic sur la carte) montre aussi combien d’autres signalements attendent sur le même code. L’adresse du visiteur n’est jamais affichée : elle sert seulement à ne compter qu’un signalement par personne et par jour.</Step>
+        <Step title="Essaie le code">« Voir le code » ouvre la liste des codes sur ce code. Teste-le sur le site de l’outil, comme dans <Link href="/admin/guide/codes">Tester et tenir les codes</Link>.</Step>
+        <Step title="Décide">
+          <b>Accepter et archiver</b> : le signalement est fondé et le code ne vaut plus rien ; il est retiré du site, et tous ses autres signalements en attente sont acceptés d’un coup. <b>Accepter</b> : le signalement est fondé et tu corriges le code toi-même dans Codes (conditions, créateur, lien…). <b>Écarter</b> : le code marche, le signalement n’a pas lieu d’être.
+        </Step>
+      </Steps>
+      <Callout tone="tip">Un geste par erreur se défait : <b>Remettre à traiter</b> rouvre le signalement, et un code archivé se restaure depuis Codes. Les onglets Acceptés et Écartés gardent l’historique.</Callout>
+    </Section>
+  </>;
+}
+
 function Codes() {
   return <>
     <Section id="liste" title="La liste des codes">
@@ -224,9 +248,10 @@ function Codes() {
         { term: 'À retester', meaning: `Codes à source vérifiée depuis plus de ${RETEST_DAYS} jours, ou jamais testés depuis l’import. Les offres expirent : on les réessaie.` },
         { term: 'En attente', meaning: 'Codes cachés à compléter.' },
         { term: 'Expire bientôt', meaning: `Codes dont la date de fin tombe dans les ${ADMIN_EXPIRY_DAYS} jours. Cherche s’il y a un nouveau code pour le remplacer à temps.` },
-        { term: 'Expirés', meaning: 'La date de fin est passée : rejette le code, ou corrige la date si l’offre a été prolongée.' },
+        { term: 'Expirés encore publiés', meaning: 'Codes vérifiés ou à tester dont la date de fin est passée. Le site les range déjà à part, dans une section repliée « Codes expirés » (fiche de l’outil et page du créateur), et les exclut de l’Explorer et de la recherche. Rien ne change en base : revérifie le code (corrige la date si l’offre a été prolongée) ou archive-le.' },
         { term: 'Archivés', meaning: 'Codes mis de côté. Le bouton « Restaurer » les fait revenir.' },
       ]} />
+      <p>Un code expiré n’est jamais supprimé ni rejeté tout seul : le site calcule l’expiration à l’affichage, selon la date du jour à Paris, et le code reste copiable dans sa section « Codes expirés » avec sa date de fin. Quand tous les codes d’un outil sont expirés, la fiche de l’outil dit « Pas de code actif en ce moment » et invite à proposer un code.</p>
       <p>La colonne <b>Copies</b> (et la même mention sur les cartes et dans le panneau) dit combien de fois les visiteurs ont copié le code depuis le 1er du mois. Trie dessus : les codes les plus copiés sont ceux à retester en premier, et ceux à remplacer d’abord quand ils expirent. Le panneau d’un code range ses informations en trois blocs : le code, sa source, ses tests et ses dates.</p>
       <Callout tone="tip">Pour décider vite des codes en attente et à tester, la page <Link href="/admin/verifications">Vérifications</Link> prépare chaque dossier avec un score et la preuve trouvée dans la source. Voir <Link href="/admin/guide/verifications">Vérifier avec l’aide de l’IA</Link>.</Callout>
       <p><b>Origine</b> : chaque code dit comment Merkod l’a trouvé (saisi à la main, proposition d’un visiteur, import initial, recherche YouTube, podcast suivi). La liste « Toutes les origines » filtre la page, le panneau l’affiche dans « Trouvé par » et Vérifications le rappelle sous chaque dossier. Les codes plus anciens dont on ne sait pas d’où ils viennent sont marqués « Inconnue ».</p>
@@ -244,7 +269,7 @@ function Codes() {
       <Callout tone="warn">Ne paie jamais pour tester, et ne crée pas de compte avec tes données perso si l’outil l’exige : marque le code « À tester » et laisse les votes des visiteurs parler.</Callout>
     </Section>
     <Section id="votes" title="Les votes des visiteurs">
-      <p>Sur le site, sous chaque code, les visiteurs peuvent dire « ça marche » ou « ça ne marche pas ». La colonne <b>Réussite</b> montre le pourcentage de « ça marche ».</p>
+      <p>Sur le site, sous chaque code, les visiteurs peuvent dire « ça marche » ou « ça ne marche pas ». Dans l’admin, les colonnes <b>Votes</b> et <b>Réussite</b> comptent <b>depuis toujours</b> (pourcentage de « ça marche »). Le site public, lui, n’affiche ni pourcentage ni total : il écrit seulement des phrases datées sur les 30 derniers jours, comme « A marché pour 3 personnes ces 30 derniers jours », et rien quand il n’y a aucun retour récent. Ces retours datés ne comptent que les votes donnés depuis leur mise en ligne.</p>
       <Callout tone="why">Si un code passe sous {FLAG_MAX_SUCCESS} % de réussite avec au moins {FLAG_MIN_VOTES} votes, il remonte dans la liste « À faire » de l’accueil. C’est le signal qu’il faut le retester. Une fois testé, clique sur <b>✓ Marche</b> dans Codes (ou <b>Testé au paiement</b>) : la ligne disparaît pour {RETEST_DAYS} jours, ton test compte plus que les votes d’avant.</Callout>
     </Section>
     <Section id="ajouter" title="Ajouter ou modifier un code">
@@ -685,7 +710,7 @@ function Indicateurs() {
         </article>
         <article className="adm-panel">
           <h3 className="gd-h3">Réussite déclarée</h3>
-          <span className="adm-formula">votes « ça marche » ÷ tous les votes</span>
+          <span className="adm-formula">votes « ça marche » ÷ tous les votes, depuis toujours</span>
           <p className="gd-small">Ce que vivent les visiteurs. <b>Bon niveau</b> : {TARGETS.success} % et plus. <b>Pour le faire monter</b> : reteste les codes signalés dans « À faire » et rejette ceux qui sont morts.</p>
         </article>
         <article className="adm-panel">
@@ -695,6 +720,16 @@ function Indicateurs() {
         </article>
       </div>
       <Callout tone="tip" title="Le mot « médiane »">La médiane est la valeur du milieu : la moitié des propositions ont été traitées plus vite, l’autre moitié plus lentement. Elle n’est pas faussée par une seule proposition oubliée.</Callout>
+    </Section>
+    <Section id="qualite" title="Le bloc « Qualité du catalogue »">
+      <p>En haut de <Link href="/admin/stats">Statistiques</Link> (onglet Catalogue et audience), quatre tuiles donnent des <b>comptes exacts</b>, avec le nombre et la part des codes publiés. « Publiés » veut dire vérifiés ou à tester, archivés exclus. Sans donnée, la tuile écrit « aucune donnée » : jamais un 0 % inventé.</p>
+      <Legend rows={[
+        { term: `Testés depuis moins de ${RETEST_DAYS} jours`, meaning: <>Codes publiés dont ton dernier test (« ✓ Marche ») date de moins de {RETEST_DAYS} jours. Un code jamais testé ne compte pas. La tuile ouvre <Link href="/admin/codes?status=retest">À retester</Link>, qui liste les codes vérifiés dont le test est plus ancien.</> },
+        { term: 'Expirés encore publiés', meaning: <>Codes publiés dont la date de fin est passée : un visiteur peut encore les voir. La tuile ouvre <Link href="/admin/codes?status=expired">Expirés</Link>, qui montre aussi les codes en attente : son total peut être un peu plus grand.</> },
+        { term: 'Sans date de fin', meaning: 'Codes publiés sans « Valable jusqu’au ». Ce n’est pas une erreur : la plupart des codes de créateurs n’en ont pas. Le chiffre dit seulement combien de codes ne préviendront jamais d’eux-mêmes qu’ils expirent. Pas de liste filtrée pour l’instant.' },
+        { term: 'Recherches sans résultat', meaning: `Total des recherches de visiteurs qui n’ont rien trouvé sur les ${QUALITY_SEARCH_DAYS} derniers jours, puis les ${QUALITY_TOP_SEARCHES} plus fréquentes. Chacune propose « Ajouter cet outil », ou « Déjà ajouté » si l’outil existe depuis. Ce total compte des recherches, pas des visiteurs. Si la lecture échoue, la tuile affiche « inconnue ».` },
+      ]} />
+      <Callout tone="tip">Si une tuile affiche « aucune donnée », c’est qu’il n’y a rien à mesurer (aucun code publié, ou aucune recherche vide comptée), pas que tout va bien.</Callout>
     </Section>
     <Section id="accueil" title="Le haut de l’accueil : urgent, nouveautés, conseil">
       <p>Sous « Bonjour », la ligne <b>Depuis ta dernière visite</b> résume ce qui est arrivé depuis ta visite précédente : codes trouvés, propositions reçues, copies et avis des visiteurs. Chaque chiffre ouvre la bonne page. La date de ta dernière visite est gardée dans ce navigateur seulement : sur un autre ordinateur, la ligne repart de zéro.</p>
@@ -832,6 +867,7 @@ export const chapterContent: Record<string, () => ReactNode> = {
   'vie-d-un-code': VieDunCode,
   propositions: Propositions,
   codes: Codes,
+  signalements: Signalements,
   verifications: Verifications,
   podcasts: Podcasts,
   outils: Outils,

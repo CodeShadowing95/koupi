@@ -1,4 +1,6 @@
 import { getCatalog } from '@/lib/catalog-server';
+import { getDb } from '@/db';
+import { kitUnlocked } from '@/lib/season-kit-server';
 import { HOME_OG_TEXT } from '@/lib/og-text';
 import { KIT_LABEL, kitCodes, kitKindOf, kitYear } from '@/lib/season-kit';
 import { OG_CONTENT_TYPE, OG_SIZE, ogCouponImage } from '@/components/og-coupon';
@@ -13,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const kind = kitKindOf(season);
   const { codes } = await getCatalog();
   const own = codes.filter(code => code.creatorSlug === slug);
-  if (!kind || !own.length) return ogCouponImage(HOME_OG_TEXT);
+  if (!kind || !own.length || !await kitUnlocked(getDb(), slug)) return ogCouponImage(HOME_OG_TEXT);
   const now = new Date();
   const picks = kitCodes(own, now);
   const tools = picks.map(code => code.tool);

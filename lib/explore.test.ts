@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Code, Tool } from './data';
 import {
-  categoryChips, closeIntro, totalVotes, workedVotes, readCardView, saveCardView, shortName, DEFAULT_EXPLORE, exploreCodes, exploreFilters, exploreTitle, exploreToParams, familyEntries, parseExplore, readIntroClosed, topCreators,
+  categoryChips, closeIntro, readCardView, saveCardView, shortName, DEFAULT_EXPLORE, exploreCodes, exploreFilters, exploreTitle, exploreToParams, familyEntries, parseExplore, readIntroClosed, topCreators,
 } from './explore';
 
 const NOW = Date.parse('2026-11-06T12:00:00Z');
@@ -24,6 +24,11 @@ describe('exploreCodes', () => {
     code('b', { toolSlug: 'canva', tool: 'Canva', createdAt: iso(1), votes: 0, success: 0 }),
     code('c', { toolSlug: 'figma', tool: 'Figma', creatorSlug: 'max', creator: 'Max', votes: 40, success: 60, paymentTestedAt: iso(3) }),
   ];
+
+  it('exclut par défaut les codes dont la date de fin est passée, mais garde ceux sans date ou à venir', () => {
+    const withDates = [...codes, code('old', { expiresOn: '2026-11-05' }), code('later', { expiresOn: '2026-11-06', success: 10 }), code('far', { expiresOn: '2026-12-31', success: 5 })];
+    expect(ids(exploreCodes(withDates, tools, DEFAULT_EXPLORE, NOW))).toEqual(['a', 'c', 'later', 'far', 'b']);
+  });
 
   it('montre tout, les plus fiables d’abord', () => {
     expect(ids(exploreCodes(codes, tools, DEFAULT_EXPLORE, NOW))).toEqual(['a', 'c', 'b']);
@@ -117,19 +122,5 @@ describe('vue des cartes', () => {
     const broken = { getItem: () => { throw new Error('bloqué'); }, setItem: () => { throw new Error('bloqué'); } };
     expect(readCardView(broken)).toBe('detailed');
     expect(() => saveCardView(broken, 'simple')).not.toThrow();
-  });
-});
-
-describe('bandeau de vote', () => {
-  it('additionne les votes des codes affichés', () => {
-    expect(totalVotes([{ votes: 10 }, { votes: 0 }, { votes: 32 }])).toBe(42);
-    expect(totalVotes([])).toBe(0);
-  });
-
-  it('ne compte que les votes « ça marche » pour la page créateur', () => {
-    // 17 pouces en haut sur 18 votes (94 %) : la case affiche 17, comme le pouce du coupon.
-    expect(workedVotes([{ votes: 18, success: 94 }, { votes: 0, success: 0 }])).toBe(17);
-    expect(workedVotes([{ votes: 4, success: 50 }, { votes: 3, success: 100 }])).toBe(5);
-    expect(workedVotes([])).toBe(0);
   });
 });

@@ -25,6 +25,14 @@ export function kitYear(kind: KitKind, now: Date): number {
   return kind === 'noel' ? christmasYear(now) : now.getUTCFullYear();
 }
 
+/**
+ * Le kit et son image story ne sont proposés qu'aux pages revendiquées (demande de retrait d'un créateur, novembre) :
+ * au moins un compte relié et prouvé par la bio. Une page provisoire ou sans compte prouvé n'a pas de kit.
+ */
+export function kitAllowed(accounts: { claimStatus: string }[]): boolean {
+  return accounts.some(account => account.claimStatus === 'verified');
+}
+
 export const kitPath = (slug: string, kind: KitKind) => `/@${slug}/${kind}`;
 export const kitImagePath = (slug: string, kind: KitKind) => `${kitPath(slug, kind)}/story`;
 

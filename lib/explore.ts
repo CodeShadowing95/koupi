@@ -1,4 +1,5 @@
 import type { Category, Code, Family, Tool } from './data';
+import { isExpired } from './code-expiry';
 import { DEFAULT_FILTERS, filterCodes, type CodeFilters } from './codes-board';
 
 // Page « Explorer » : on arrive, on cherche, on prend son code, on repart.
@@ -47,9 +48,9 @@ export function exploreFilters(state: ExploreState): CodeFilters {
   return { ...DEFAULT_FILTERS, ...SHELF_FILTERS[state.shelf], family: state.family, category: state.category, creator: state.creator, query: state.query };
 }
 
-/** Les codes à afficher, dans l'ordre du rayon. « Les plus votés » ne garde que les codes qui ont des votes. */
+/** Les codes à afficher, dans l'ordre du rayon. Les codes dont la date de fin est passée sont exclus (ils restent sur la fiche de l'outil et la page du créateur). « Les plus votés » ne garde que les codes qui ont des votes. */
 export function exploreCodes(codes: Code[], tools: Tool[], state: ExploreState, now = Date.now()): Code[] {
-  const list = filterCodes(codes, tools, exploreFilters(state), now);
+  const list = filterCodes(codes.filter(code => !isExpired(code.expiresOn, new Date(now))), tools, exploreFilters(state), now);
   return state.shelf === 'votes' ? list.filter(code => code.votes > 0) : list;
 }
 
@@ -123,19 +124,6 @@ export function exploreTitle(state: ExploreState, names: { family: (slug: string
   if (state.category) return state.category;
   if (state.family) return names.family(state.family);
   return SHELVES.find(item => item.value === state.shelf)?.label ?? SHELVES[0].label;
-}
-
-/** Total des votes donnés sur les codes affichés, pour le bandeau « Dis-le en un pouce ». */
-export function totalVotes(codes: Pick<Code, 'votes'>[]): number {
-  return codes.reduce((sum, code) => sum + Math.max(0, code.votes || 0), 0);
-}
-
-/**
- * Votes « ça marche » seulement (pouces en haut), pour la case de la page créateur. Même arrondi que le pouce
- * de chaque coupon (votes × réussite), pour que les deux chiffres concordent.
- */
-export function workedVotes(codes: Pick<Code, 'votes' | 'success'>[]): number {
-  return codes.reduce((sum, code) => sum + Math.round((Math.max(0, code.votes || 0) * (code.success || 0)) / 100), 0);
 }
 
 /** Message « Copie, essaie, reviens voter » en tête de page : montré tant qu'il n'a pas été fermé. */

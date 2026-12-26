@@ -243,7 +243,7 @@ export function DashboardView({ catalog, urgent, nowIso }: { catalog: Catalog; u
             </Kpi>
             <Kpi label="Réussite déclarée" value={stats.success.rate === null ? '–' : `${stats.success.rate} %`} detail={`${stats.success.votes} votes, ${stats.success.votedCodes} codes`} rate={stats.success.rate} target={TARGETS.success}
               targetLabel={`Objectif : au moins ${TARGETS.success} %`} tone={stats.success.rate === null ? 'neutral' : successOk ? 'ok' : 'bad'}>
-              Votes « ça marche / ça ne marche pas » des visiteurs, pondérés par le nombre de votes de chaque code.
+              Votes « ça marche / ça ne marche pas » des visiteurs depuis toujours (le site, lui, n’affiche que les 30 derniers jours), pondérés par le nombre de votes de chaque code.
             </Kpi>
             <Kpi label="Délai de modération" value={delay === null ? '–' : `${delay < 1 ? '< 1' : Math.round(delay)} h`} detail="médiane, 30 jours" rate={delay === null ? null : Math.round((delay / (TARGETS.delayHours * 2)) * 100)} target={50}
               targetLabel={delay === null ? 'Aucune décision ces 30 derniers jours' : `Objectif : moins de ${TARGETS.delayHours} h`} tone={delay === null ? 'neutral' : delay <= TARGETS.delayHours ? 'ok' : 'bad'}>

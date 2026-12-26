@@ -37,6 +37,20 @@ export function expiryOf(expiresOn: string | null | undefined, now = new Date())
   return { state: 'later', daysLeft, label: `Valable jusqu’au ${dayLabel(expiresOn)}` };
 }
 
+/** Un code est expiré quand sa date de fin est passée, selon la date du jour à Paris. Calcul à l'affichage : le statut en base ne change pas. */
+export function isExpired(expiresOn: string | null | undefined, now = new Date()): boolean {
+  return expiryOf(expiresOn, now).state === 'expired';
+}
+
+/** Sépare les codes en cours des codes expirés. Les expirés sont rangés du plus récemment terminé au plus ancien ; l'ordre des autres est gardé. */
+export function splitExpired<T extends { expiresOn?: string | null }>(codes: T[], now = new Date()): { active: T[]; expired: T[] } {
+  const active: T[] = [];
+  const expired: T[] = [];
+  for (const code of codes) (isExpired(code.expiresOn, now) ? expired : active).push(code);
+  expired.sort((a, b) => (b.expiresOn ?? '').localeCompare(a.expiresOn ?? ''));
+  return { active, expired };
+}
+
 /** Fenêtre de l'onglet « Expire bientôt » de l'admin : plus large que l'avertissement des visiteurs, pour avoir le temps d'agir. */
 export const ADMIN_EXPIRY_DAYS = 14;
 
