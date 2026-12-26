@@ -55,6 +55,12 @@ export const guideChapters: GuideChapter[] = [
     practice: { href: '/admin/codes?status=to_test', label: 'Voir les codes à tester' },
   },
   {
+    slug: 'signalements', part: 'moderate', title: 'Traiter les signalements', minutes: 4,
+    summary: 'Les codes que les visiteurs signalent : lire le motif, tester le code, puis accepter ou écarter.',
+    goals: ['Comprendre ce que dit un signalement, et ce qu’il ne prouve pas', 'Décider entre Accepter et archiver, Accepter et Écarter', 'Savoir quand un code repasse tout seul « À tester »'],
+    practice: { href: '/admin/signalements', label: 'Ouvrir les signalements' },
+  },
+  {
     slug: 'verifications', part: 'moderate', title: 'Vérifier avec l’aide de l’IA', minutes: 7,
     summary: 'La page Vérifications : le score, ses raisons, l’extrait de la source, tes trois décisions et les retests de nuit.',
     goals: ['Lire un score et ses raisons', 'Choisir entre Valider, Testé au paiement et Rejeter', 'Corriger un code mal repéré', 'Savoir quand l’IA relève un lien d’offre', 'Traiter la file au clavier', 'Traiter les retests de nuit', 'Savoir ce que fait l’IA, ce qu’elle coûte et ce qu’elle ne décide jamais'],

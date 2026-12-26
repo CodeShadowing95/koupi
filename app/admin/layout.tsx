@@ -9,6 +9,7 @@ import { countNewFeedback } from '@/lib/feedback';
 import { countOpenCreatorRequests } from '@/lib/creator-requests';
 import { ADMIN_COOKIE, verifyAdminToken } from '@/lib/admin-session';
 import { navWaitingCounts, type NavWaiting } from '@/lib/admin-nav-counts';
+import { countNewReports } from '@/lib/code-reports-db';
 
 async function codesToTest() {
   try {
@@ -36,7 +37,9 @@ async function requestsToHandle() {
 
 async function waiting(): Promise<NavWaiting> {
   try {
-    return await navWaitingCounts(getDb());
+    const db = getDb();
+    const [counts, newReports] = await Promise.all([navWaitingCounts(db), countNewReports(db)]);
+    return { ...counts, newReports };
   } catch {
     return {};
   }

@@ -215,6 +215,29 @@ function Propositions() {
   </>;
 }
 
+function Signalements() {
+  return <>
+    <Section id="quoi" title="D’où viennent les signalements">
+      <p>Sur chaque code du site, à côté du vote, le bouton <b>Signaler un problème</b> ouvre une petite fenêtre : le visiteur choisit un motif (refusé au paiement, code expiré, lien cassé, mauvais créateur, conditions inexactes, autre) et peut ajouter une note de 500 caractères au plus. Chaque signalement arrive dans <Link href="/admin/signalements">Signalements</Link>, sous Codes dans le menu, et le nombre à côté de « Signalements » compte ceux qui attendent.</p>
+      <Callout tone="why" title="Un signalement n’est pas une preuve">Un visiteur peut se tromper : un code peut être refusé parce qu’il a déjà servi, ou parce que le panier ne remplit pas une condition. Le signalement dit où regarder, il ne dit pas ce qui est vrai. Essaie le code avant de décider.</Callout>
+    </Section>
+    <Section id="auto" title="Ce que fait Merkod tout seul">
+      <p>Un seul signalement ne change rien. Quand <b>3 personnes différentes</b> signalent le même code <b>en 14 jours</b>, un code à source vérifiée repasse automatiquement <b>« À tester »</b> : il reste visible, avec la mention « à tester », jusqu’à ce que tu l’essaies. L’historique du code (journal) dit pourquoi. Les signalements d’une même personne ne comptent qu’une fois ; un signalement que tu écartes ou que tu as déjà traité ne compte plus, ni ceux d’avant ton dernier test du code.</p>
+      <Callout tone="warn" title="Une règle qui peut se tromper">Les personnes sont comptées par adresse (sans jamais la garder en clair) : quelqu’un qui change d’adresse peut compter pour plusieurs. Le journal du code le rappelle, et le passage « À tester » ne retire rien : teste le code, c’est tout.</Callout>
+    </Section>
+    <Section id="traiter" title="Traiter un signalement">
+      <Steps>
+        <Step title="Lis le motif et la note">Le motif, la note du visiteur, le code, l’outil et le créateur sont sur la carte. Le détail (clic sur la carte) montre aussi combien d’autres signalements attendent sur le même code. L’adresse du visiteur n’est jamais affichée : elle sert seulement à ne compter qu’un signalement par personne et par jour.</Step>
+        <Step title="Essaie le code">« Voir le code » ouvre la liste des codes sur ce code. Teste-le sur le site de l’outil, comme dans <Link href="/admin/guide/codes">Tester et tenir les codes</Link>.</Step>
+        <Step title="Décide">
+          <b>Accepter et archiver</b> : le signalement est fondé et le code ne vaut plus rien ; il est retiré du site, et tous ses autres signalements en attente sont acceptés d’un coup. <b>Accepter</b> : le signalement est fondé et tu corriges le code toi-même dans Codes (conditions, créateur, lien…). <b>Écarter</b> : le code marche, le signalement n’a pas lieu d’être.
+        </Step>
+      </Steps>
+      <Callout tone="tip">Un geste par erreur se défait : <b>Remettre à traiter</b> rouvre le signalement, et un code archivé se restaure depuis Codes. Les onglets Acceptés et Écartés gardent l’historique.</Callout>
+    </Section>
+  </>;
+}
+
 function Codes() {
   return <>
     <Section id="liste" title="La liste des codes">
@@ -832,6 +855,7 @@ export const chapterContent: Record<string, () => ReactNode> = {
   'vie-d-un-code': VieDunCode,
   propositions: Propositions,
   codes: Codes,
+  signalements: Signalements,
   verifications: Verifications,
   podcasts: Podcasts,
   outils: Outils,

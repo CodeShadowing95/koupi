@@ -11,6 +11,8 @@ export type NavWaiting = {
   toolsToAdd?: number;
   /** Podcasts candidats pas encore regardés ni suivis (Podcasts suivis › Candidats › À examiner). */
   newCandidates?: number;
+  /** Signalements de codes par les visiteurs, à traiter (Signalements). Lu à part par le layout : voir countNewReports. */
+  newReports?: number;
 };
 
 const count = sql<number>`count(*)::int`;
