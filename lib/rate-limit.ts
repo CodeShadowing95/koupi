@@ -22,6 +22,8 @@ export const CREATOR_PROOF_RULE: RateLimitRule = { limit: 20, windowSeconds: 60 
 // Un vote par code et par IP sur 24 h, 30 votes par IP et par heure, 120 mesures d'audience par IP et par heure.
 export const VOTE_PER_CODE_RULE: RateLimitRule = { limit: 1, windowSeconds: 24 * 60 * 60 };
 export const VOTE_RULE: RateLimitRule = { limit: 30, windowSeconds: 60 * 60 };
+/** Signalements d'un code : 10 par IP et par heure (en plus d'un seul par code et par jour, gardé en base). */
+export const REPORT_RULE: RateLimitRule = { limit: 10, windowSeconds: 60 * 60 };
 export const EVENT_RULE: RateLimitRule = { limit: 120, windowSeconds: 60 * 60 };
 /** Vitesse ressentie : jusqu'à 5 mesures par page vue, soit une soixantaine de pages par heure. */
 export const VITALS_RULE: RateLimitRule = { limit: 300, windowSeconds: 60 * 60 };

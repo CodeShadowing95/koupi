@@ -14,6 +14,7 @@ import { codeBadge } from '@/lib/code-badge';
 import { TrustGlyph } from '@/components/site/trust';
 import { sourcePlatform } from '@/lib/source-platform';
 import { CodeThumbs } from '@/components/site/code-thumbs';
+import { ReportButton } from '@/components/site/report-button';
 import { CodeMenu } from '@/components/site/code-menu';
 import { CreatorMark } from '@/components/site/creator-mark';
 import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
@@ -89,6 +90,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
           {!light && (
             <span className="k-pass-actions">
               <CodeThumbs code={code} />
+              <ReportButton codeId={code.id} />
               <CodeMenu code={code} platform={platform} linkTool={linkTool} />
             </span>
           )}
