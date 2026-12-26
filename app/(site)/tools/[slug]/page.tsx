@@ -6,6 +6,7 @@ import { getCatalog } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
 import { isTrusted, splitToolCodes, toolEmptyState, toolPageDescription, toolPageTitle } from '@/lib/tool-page';
 import { ConditionTags } from '@/components/site/condition-tags';
+import { CodeTrust } from '@/components/site/code-trust';
 import { feedbackSentence } from '@/lib/recent-feedback';
 import { TearTicket } from '@/components/site/coupon';
 import { BoardingCoupon } from '@/components/site/boarding-coupon';
@@ -107,6 +108,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 </div>
                 <span className="k-ticket-discount">{best.discount}</span>
                 <div className="k-ticket-meta"><span>Lien du créateur ouvert tel quel</span><ConditionTags code={best} /></div>
+                <CodeTrust code={best} />
               </TearTicket>
             ) : empty && (
               <div className="k-empty">

@@ -1,7 +1,7 @@
 // Lecture du catalogue (catégories, outils, codes) depuis la base.
 import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/db';
-import { categories as categoriesTable, categoryFamilies, codes as codesTable, creatorAccounts, creators as creatorsTable, dailyCounters, tools as toolsTable, universes as universesTable, watchedSources } from '@/db/schema';
+import { categories as categoriesTable, categoryFamilies, codeReports, codes as codesTable, creatorAccounts, creators as creatorsTable, dailyCounters, tools as toolsTable, universes as universesTable, verificationChecks, watchedSources } from '@/db/schema';
 import { appleEpisodeRef } from './apple-podcasts';
 import { creatorLevelFromAccounts } from './creator-level';
 import type { CreatorLevel } from './verification';
@@ -9,7 +9,8 @@ import { isPublic, successRate, type Catalog, type Category, type Code, type Fam
 import { DEFAULT_UNIVERSE } from './universes';
 import { isMerkodFoundSlug } from './merkod-found';
 import { conditionsFromRow, hasConditions } from './code-conditions';
-import { aggregateFeedback, feedbackSinceDay } from './recent-feedback';
+import { aggregateFeedback, FEEDBACK_DAYS, feedbackSinceDay } from './recent-feedback';
+import { buildTrustFacts } from './code-trust';
 
 function shownLevel(level: CreatorLevel | undefined): Pick<Code, 'creatorLevel'> {
   return level === 'checked' || level === 'verified' ? { creatorLevel: level } : {};
@@ -19,7 +20,7 @@ export function defaultDescription(name: string) { return `Les codes promo donn�
 
 /** includeArchived : l'admin voit aussi les codes archivés (pour les restaurer). Le site, jamais. */
 export async function loadCatalog(db: Db, options: { includeArchived?: boolean; now?: Date } = {}): Promise<Catalog> {
-  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows, feedbackRows] = await Promise.all([
+  const [categoryRows, toolRows, codeRows, accountRows, podcastRows, familyRows, universeRows, feedbackRows, checkRows, reportRows] = await Promise.all([
     db.select().from(categoriesTable).orderBy(asc(categoriesTable.createdAt), asc(categoriesTable.name)),
     db.select().from(toolsTable).where(isNull(toolsTable.archivedAt)),
     db.select({ code: codesTable, tool: { name: toolsTable.name, slug: toolsTable.slug }, creator: { name: creatorsTable.name, slug: creatorsTable.slug } })
@@ -34,7 +35,20 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean; 
     db.select({ metric: dailyCounters.metric, key: dailyCounters.key, count: sql<number>`sum(${dailyCounters.count})::int` }).from(dailyCounters)
       .where(and(inArray(dailyCounters.metric, ['vote_up', 'vote_down']), gte(dailyCounters.day, feedbackSinceDay(options.now ?? new Date()))))
       .groupBy(dailyCounters.metric, dailyCounters.key),
+    // « Pourquoi on y croit » : deux autres requêtes groupées (jamais une par code), seulement des dates. L'admin n'affiche pas ce volet.
+    // Dernière analyse de la source de chaque code, et dernière analyse qui a utilisé l'IA (le modèle n'est renseigné que si l'IA a servi).
+    options.includeArchived ? Promise.resolve([]) : db.select({
+      codeId: sql<string>`${verificationChecks.codeId}`,
+      at: sql<Date>`max(${verificationChecks.createdAt})`.mapWith(verificationChecks.createdAt),
+      aiAt: sql<Date | null>`max(${verificationChecks.createdAt}) filter (where ${verificationChecks.model} is not null)`.mapWith(verificationChecks.createdAt),
+    }).from(verificationChecks).where(sql`${verificationChecks.codeId} is not null`).groupBy(verificationChecks.codeId),
+    // Dernier signalement encore à traiter des 30 derniers jours, par code : la date seulement, ni motif, ni note, ni IP.
+    options.includeArchived ? Promise.resolve([]) : db.select({
+      codeId: codeReports.codeId,
+      at: sql<Date>`max(${codeReports.createdAt})`.mapWith(codeReports.createdAt),
+    }).from(codeReports).where(and(eq(codeReports.status, 'new'), gte(codeReports.createdAt, new Date((options.now ?? new Date()).getTime() - FEEDBACK_DAYS * 86_400_000)))).groupBy(codeReports.codeId),
   ]);
+  const trustOf = buildTrustFacts(checkRows, reportRows);
   const feedbackOf = aggregateFeedback(feedbackRows);
   // Univers de chaque outil : celui de la famille de sa catégorie, « Outils en ligne » sans famille.
   const universeOfFamily = new Map(familyRows.map(row => [row.slug, row.universe]));
@@ -80,6 +94,7 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean; 
     ...(options.includeArchived ? { origin: code.origin } : {}),
     universe: universeOfTool.get(tool.slug) ?? DEFAULT_UNIVERSE,
     ...(hasConditions(conditionsFromRow(code)) ? { conditions: conditionsFromRow(code) } : {}),
+    ...(trustOf.has(code.id) ? { trust: trustOf.get(code.id) } : {}),
   }));
   const live = codes.filter(code => !code.archived);
 

@@ -1,0 +1,91 @@
+// « Pourquoi on y croit » : le volet dépliable d'un code, construit uniquement avec ce que Merkod a en base.
+// Une information inconnue n'a pas de ligne (le silence ne veut jamais dire « tout va bien »), et aucune ligne ne
+// promet que le code marchera : copier ou cliquer ne prouve rien, seuls comptent les retours explicites des visiteurs.
+// Seuls des faits dérivés et sûrs viennent de la base (voir CodeTrust) : jamais les notes du journal, les textes
+// des analyses, l'IP hachée, le coût de l'IA ni un identifiant de compte admin.
+import type { Code } from './data';
+import { conditionLabels } from './code-conditions';
+import { FEEDBACK_DAYS, feedbackSentence } from './recent-feedback';
+
+/**
+ * Faits dérivés sur un code, gardés dans le catalogue (une requête groupée par chargement, loadCatalog).
+ * sourceCheckedAt : dernière fois que Merkod a relu la source de ce code (une analyse enregistrée), avec ou sans l'aide de l'IA.
+ * reportedAt : signalement d'un visiteur encore à traiter, daté des 30 derniers jours (date seulement, sans nombre ni motif).
+ */
+export type CodeTrust = { sourceCheckedAt?: string; sourceCheckedWithAi?: boolean; reportedAt?: string };
+
+export type TrustRow = { key: 'source' | 'added' | 'tested' | 'payment' | 'check' | 'feedback' | 'report' | 'conditions'; label: string; text: string; href?: string };
+
+type TrustInput = Pick<Code, 'status' | 'creator' | 'foundByMerkod' | 'source' | 'sourceTitle' | 'createdAt' | 'lastTestedAt' | 'paymentTestedAt' | 'feedback' | 'conditions' | 'trust'>;
+
+/** Jour en toutes lettres, à Paris (« 3 mars 2026 »), vide pour une date illisible. */
+export function frenchDay(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+}
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
+/** Les lignes du volet, dans l'ordre : source, ajout, vérifications, retours, signalement, conditions. Une info inconnue n'a pas de ligne. */
+export function trustRows(code: TrustInput): TrustRow[] {
+  const rows: TrustRow[] = [];
+  const title = code.sourceTitle.trim();
+  const giver = code.foundByMerkod ? 'Trouvé par Merkod' : `Donné par ${code.creator}`;
+  rows.push({ key: 'source', label: 'Source', text: title ? `${giver}, dans « ${clip(title, 90)} »` : giver, href: /^https?:\/\//i.test(code.source) ? code.source : undefined });
+
+  const added = frenchDay(code.createdAt);
+  if (added) rows.push({ key: 'added', label: 'Ajouté à Merkod', text: `le ${added}` });
+
+  // Un code « à tester » n'a pas (ou plus) de vérification en cours : on le dit, avec la date du dernier test s'il y en a un.
+  const tested = frenchDay(code.lastTestedAt);
+  if (code.status === 'verified') {
+    if (tested) rows.push({ key: 'tested', label: 'Contrôle', text: `Source vérifiée à la main par Merkod le ${tested}` });
+    const paid = frenchDay(code.paymentTestedAt);
+    if (paid) rows.push({ key: 'payment', label: 'Test au paiement', text: `Essayé jusqu’au paiement le ${paid}, la réduction s’appliquait ce jour-là` });
+  } else if (code.status === 'to_test') {
+    rows.push({ key: 'tested', label: 'Contrôle', text: tested ? `À retester : le dernier test de Merkod date du ${tested}` : 'Pas encore vérifié par Merkod' });
+  }
+
+  const checked = frenchDay(code.trust?.sourceCheckedAt);
+  if (checked) rows.push({ key: 'check', label: 'Analyse de la source', text: code.trust?.sourceCheckedWithAi ? `Source relue le ${checked}, avec l’aide de l’IA` : `Source relue le ${checked}, par les contrôles automatiques` });
+
+  const feedback = feedbackSentence(code.feedback);
+  if (feedback) rows.push({ key: 'feedback', label: `Retours (${FEEDBACK_DAYS} jours)`, text: feedback });
+
+  const reported = frenchDay(code.trust?.reportedAt);
+  if (reported) rows.push({ key: 'report', label: 'Signalement', text: `Un visiteur l’a signalé le ${reported}, Merkod doit encore l’examiner` });
+
+  const conditions = conditionLabels(code);
+  if (conditions.length) rows.push({ key: 'conditions', label: 'Conditions connues', text: conditions.join(' · ') });
+  return rows;
+}
+
+/** Intitulé du volet : Merkod dit ce qu'il sait, il ne promet rien. */
+export const TRUST_SUMMARY = 'Voici ce que Merkod sait de ce code';
+export const TRUST_NOTE = 'Ces lignes disent ce que Merkod a vu, pas ce qui arrivera à ton achat : une offre peut changer ou s’arrêter sans prévenir.';
+
+export type CheckRow = { codeId: string; at: Date | string; aiAt: Date | string | null };
+export type ReportRow = { codeId: string; at: Date | string };
+
+const time = (value: Date | string) => new Date(value).getTime();
+const iso = (value: Date | string) => new Date(value).toISOString();
+
+/**
+ * Regroupe, par code, les lignes de la requête groupée du catalogue (dernière analyse, dernier signalement à traiter).
+ * L'IA est annoncée seulement si la DERNIÈRE analyse l'a utilisée. Un code sans fait n'a pas d'entrée.
+ */
+export function buildTrustFacts(checks: CheckRow[], reports: ReportRow[]): Map<string, CodeTrust> {
+  const facts = new Map<string, CodeTrust>();
+  for (const row of checks) {
+    if (!Number.isFinite(time(row.at))) continue;
+    const aiHelped = row.aiAt !== null && time(row.aiAt) === time(row.at);
+    facts.set(row.codeId, { ...facts.get(row.codeId), sourceCheckedAt: iso(row.at), sourceCheckedWithAi: aiHelped });
+  }
+  for (const row of reports) {
+    if (!Number.isFinite(time(row.at))) continue;
+    facts.set(row.codeId, { ...facts.get(row.codeId), reportedAt: iso(row.at) });
+  }
+  return facts;
+}
