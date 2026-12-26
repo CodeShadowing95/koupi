@@ -30,7 +30,7 @@ reliés à leur source, crédités à leur créateur et testés par la communaut
 
 Avant de payer un abonnement à un outil en ligne (hébergement, VPN, IA, logiciels pour freelances, outils de création), beaucoup de gens cherchent le code promo qu'un créateur a donné dans une vidéo. Ces codes sont éparpillés, souvent expirés, et les sites de coupons classiques ne disent ni d'où ils viennent ni s'ils marchent.
 
-Merkod part de la source : chaque code est rattaché à la vidéo ou au post qui l'a donné, crédite le créateur qui l'a négocié, et affiche son taux de réussite selon les votes des visiteurs. Pas de compte, pas de publicité.
+Merkod part de la source : chaque code est rattaché à la vidéo ou au post qui l'a donné, crédite le créateur qui l'a négocié, et affiche les retours des visiteurs datés sur les 30 derniers jours (jamais de pourcentage). Pas de compte, pas de publicité.
 
 **Version actuelle : <!-- koupi:version -->0.23.3<!-- /koupi:version -->** · voir le [changelog](CHANGELOG.md) · statut : V0 en préparation, pas encore ouverte au public.
 

@@ -1,5 +1,6 @@
 import type { Code, Tool } from './data';
 import { DEFAULT_FILTERS, facetCounts, filterCodes, type CodeSort, type CodeStatusFilter } from './codes-board';
+import { isExpired } from './code-expiry';
 import { fuzzyMatcher } from './fuzzy-search';
 
 // Page d'une catégorie : recherche, statut, outil et tri pour affiner les codes et les outils listés.
@@ -48,7 +49,8 @@ export type CategoryView = {
  */
 export function browseCategory(codes: Code[], tools: Tool[], filters: CategoryFilters, now = Date.now()): CategoryView {
   const slugs = new Set(tools.map(tool => tool.slug));
-  const own = codes.filter(code => slugs.has(code.toolSlug));
+  // Les codes dont la date de fin est passée ne sont pas listés ici (comme dans l'Explorer) : ils restent sur la fiche de l'outil.
+  const own = codes.filter(code => slugs.has(code.toolSlug) && !isExpired(code.expiresOn, new Date(now)));
   const full = { ...DEFAULT_FILTERS, query: filters.query, status: filters.status, tool: filters.tool, sort: filters.sort };
   const kept = filterCodes(own, tools, full, now);
   const facets = facetCounts(own, tools, full, now);

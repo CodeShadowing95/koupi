@@ -1,5 +1,6 @@
 import Link from '@/components/site/site-pages';
 import { isPublic } from '@/lib/data';
+import { isExpired } from '@/lib/code-expiry';
 import { getCatalog, getCreatorFacts } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
 import { Hero } from '@/components/site/hero';
@@ -13,6 +14,7 @@ import { CreatorRotator } from '@/components/site/creator-rotator';
 import { rotationCreators } from '@/lib/creator-rotation';
 import { CreatorStudio } from '@/components/site/creator-studio';
 import type { AboutSectionId } from '@/lib/about-sections';
+import { feedbackSentence } from '@/lib/recent-feedback';
 import type { Metadata } from 'next';
 
 // Présentation de Merkod (l'ancienne page d'accueil). La page principale est désormais la page Explorer (/),
@@ -28,7 +30,7 @@ const anchor = (id: AboutSectionId) => id;
 
 export default async function About() {
   const [{ codes, tools }, facts] = await Promise.all([getCatalog(), getCreatorFacts()]);
-  const live = codes.filter(isPublic);
+  const live = codes.filter(code => isPublic(code) && !isExpired(code.expiresOn));
   const featured = featuredPool(live);
   const total = compactCount(live.length);
   const creators = new Set(live.filter(code => code.creatorSlug).map(code => code.creator));
@@ -36,6 +38,9 @@ export default async function About() {
   // Un créateur par entrée : le vivier dans lequel l'orbite tire ses avatars.
   const orbit = [...new Map(live.filter(code => code.creatorSlug).map(code => [code.creatorSlug, { name: code.creator, slug: code.creatorSlug }])).values()];
   const best = [...live].sort((a, b) => b.success - a.success || b.votes - a.votes)[0];
+  // L'exemple de la tuile « Testé, daté, voté » : le code qui a eu le plus de retours positifs ces 30 jours, s'il y en a.
+  const recentBest = [...live].sort((a, b) => (b.feedback?.up ?? 0) - (a.feedback?.up ?? 0))[0];
+  const recentLine = recentBest ? feedbackSentence(recentBest.feedback) : null;
   // L'exemple de la section créateurs : un code fiable dont la réduction tient sur le petit coupon.
   const studioExample = [...live].sort((a, b) => b.success - a.success || b.votes - a.votes).find(code => code.discount.length <= 10) ?? best;
   // Copies du mois, tous créateurs confondus : le vrai compteur, pas un chiffre d'exemple.
@@ -43,7 +48,7 @@ export default async function About() {
 
   return (
     <main>
-      <Hero codes={codes} tools={tools} />
+      <Hero codes={live} tools={tools} />
 
       <HowItWorks id={anchor('principe')} example={featured[0] && { tool: featured[0].tool, code: featured[0].code, discount: featured[0].discount, creator: featured[0].creator }} />
 
@@ -80,8 +85,9 @@ export default async function About() {
             </article>
             <article className="k-tile k-tile-d" data-reveal>
               <h3>Testé, daté, voté</h3>
-              <p>de {best.creator} pour {best.tool} marche pour {best.success} % des {best.votes} personnes qui ont voté.</p>
-              <div className="k-meter is-bottom"><span style={{ width: `${best.success}%` }} /></div>
+              {recentLine && recentBest.feedback?.up
+                ? <p>{recentBest.creator} pour {recentBest.tool} : {recentLine.charAt(0).toLowerCase()}{recentLine.slice(1)}.</p>
+                : <p>Chaque visiteur peut dire en un pouce si un code a marché. Seuls les retours des 30 derniers jours s&apos;affichent.</p>}
             </article>
             <article className="k-tile k-tile-e" data-reveal>
               <h3>Zéro pub, zéro faux bouton</h3>

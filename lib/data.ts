@@ -2,6 +2,7 @@
 // Les données viennent de la base (lib/catalog-db.ts), chargées côté serveur par getCatalog() (lib/catalog-server.ts).
 import type { CreatorLevel } from './verification';
 import type { CodeOrigin } from './code-origin';
+import { isExpired } from './code-expiry';
 import { EXACT, foldText, matchScore } from './fuzzy-search';
 
 /** family : slug de la famille de la catégorie (ADR-0026), null si elle n'est pas rangée. */
@@ -25,6 +26,8 @@ export type CodeStatus = 'verified' | 'to_test' | 'pending' | 'rejected';
 export type Code = {
   id: string; tool: string; toolSlug: string; creator: string; creatorSlug: string; code: string; discount: string; status: CodeStatus;
   source: string; sourceTitle: string; creatorLink?: string; votes: number; success: number; note?: string;
+  /** Retours des visiteurs sur 30 jours glissants (lib/recent-feedback.ts). Absent sans retour : le site n'affiche que ça, jamais `votes` ni `success` (depuis toujours, réservés à l'admin et au classement). */
+  feedback?: { up: number; down: number };
   /** Date ISO du dernier test par l'admin, null s'il n'a jamais été testé. */
   lastTestedAt: string | null;
   /** Date ISO du dernier test au paiement (la réduction s'applique), null sinon. */
@@ -83,7 +86,7 @@ export function searchTools(tools: Tool[], query: string) {
  * Ordre : nom de l'outil, puis créateur, puis code ou réduction, puis catégorie, d'abord sans faute puis avec ;
  * à égalité, les plus fiables d'abord.
  */
-export function searchCodes(codes: Code[], tools: Tool[], query: string): Code[] {
+export function searchCodes(codes: Code[], tools: Tool[], query: string, now = new Date()): Code[] {
   const q = foldText(query);
   if (!q) return [];
   const categoryOf = new Map(tools.map(tool => [tool.slug, tool.category]));
@@ -96,7 +99,7 @@ export function searchCodes(codes: Code[], tools: Tool[], query: string): Code[]
     return typo >= 0 ? fields.length + typo : -1;
   };
   return codes
-    .filter(isPublic)
+    .filter(code => isPublic(code) && !isExpired(code.expiresOn, now))
     .map(code => ({ code, rank: rank(code) }))
     .filter(item => item.rank >= 0)
     .sort((a, b) => a.rank - b.rank || b.code.success - a.code.success || b.code.votes - a.code.votes)

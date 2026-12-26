@@ -52,6 +52,7 @@ function navGroups(counts: { toTest?: number; pending?: number; newFeedback?: nu
     { href: '/admin/codes', label: 'Codes', icon: icons.ticket, count: counts.toTest, countLabel: 'à tester', children: [
       { href: '/admin/propositions', label: 'Propositions', icon: icons.inbox, count: counts.pending, countLabel: 'à valider' },
       { href: '/admin/verifications', label: 'Vérifications', icon: icons.shield, count: counts.toDecide, countLabel: 'codes en attente de ta décision' },
+      { href: '/admin/signalements', label: 'Signalements', icon: icons.shield, count: counts.newReports, countLabel: 'signalements de codes à traiter' },
       { href: '/admin/sources', label: 'Sources', icon: icons.radar },
       { href: '/admin/podcasts', label: 'Podcasts suivis', icon: icons.mic, count: counts.newCandidates, countLabel: 'nouveaux podcasts candidats' },
     ] },

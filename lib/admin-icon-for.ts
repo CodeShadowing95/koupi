@@ -7,6 +7,7 @@ const sections: [prefix: string, icon: PageIcon][] = [
   ['/admin/propositions', 'inbox'],
   ['/admin/codes', 'ticket'],
   ['/admin/verifications', 'shield'],
+  ['/admin/signalements', 'shield'],
   ['/admin/sources', 'radar'],
   ['/admin/podcasts', 'mic'],
   ['/admin/outils/a-ajouter', 'inbox'],
