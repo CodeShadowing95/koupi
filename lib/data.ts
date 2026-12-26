@@ -26,6 +26,8 @@ export type CodeStatus = 'verified' | 'to_test' | 'pending' | 'rejected';
 export type Code = {
   id: string; tool: string; toolSlug: string; creator: string; creatorSlug: string; code: string; discount: string; status: CodeStatus;
   source: string; sourceTitle: string; creatorLink?: string; votes: number; success: number; note?: string;
+  /** Retours des visiteurs sur 30 jours glissants (lib/recent-feedback.ts). Absent sans retour : le site n'affiche que ça, jamais `votes` ni `success` (depuis toujours, réservés à l'admin et au classement). */
+  feedback?: { up: number; down: number };
   /** Date ISO du dernier test par l'admin, null s'il n'a jamais été testé. */
   lastTestedAt: string | null;
   /** Date ISO du dernier test au paiement (la réduction s'applique), null sinon. */

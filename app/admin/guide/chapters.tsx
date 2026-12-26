@@ -246,7 +246,7 @@ function Codes() {
       <Callout tone="warn">Ne paie jamais pour tester, et ne crée pas de compte avec tes données perso si l’outil l’exige : marque le code « À tester » et laisse les votes des visiteurs parler.</Callout>
     </Section>
     <Section id="votes" title="Les votes des visiteurs">
-      <p>Sur le site, sous chaque code, les visiteurs peuvent dire « ça marche » ou « ça ne marche pas ». La colonne <b>Réussite</b> montre le pourcentage de « ça marche ».</p>
+      <p>Sur le site, sous chaque code, les visiteurs peuvent dire « ça marche » ou « ça ne marche pas ». Dans l’admin, les colonnes <b>Votes</b> et <b>Réussite</b> comptent <b>depuis toujours</b> (pourcentage de « ça marche »). Le site public, lui, n’affiche ni pourcentage ni total : il écrit seulement des phrases datées sur les 30 derniers jours, comme « A marché pour 3 personnes ces 30 derniers jours », et rien quand il n’y a aucun retour récent. Ces retours datés ne comptent que les votes donnés depuis leur mise en ligne.</p>
       <Callout tone="why">Si un code passe sous {FLAG_MAX_SUCCESS} % de réussite avec au moins {FLAG_MIN_VOTES} votes, il remonte dans la liste « À faire » de l’accueil. C’est le signal qu’il faut le retester. Une fois testé, clique sur <b>✓ Marche</b> dans Codes (ou <b>Testé au paiement</b>) : la ligne disparaît pour {RETEST_DAYS} jours, ton test compte plus que les votes d’avant.</Callout>
     </Section>
     <Section id="ajouter" title="Ajouter ou modifier un code">
@@ -687,7 +687,7 @@ function Indicateurs() {
         </article>
         <article className="adm-panel">
           <h3 className="gd-h3">Réussite déclarée</h3>
-          <span className="adm-formula">votes « ça marche » ÷ tous les votes</span>
+          <span className="adm-formula">votes « ça marche » ÷ tous les votes, depuis toujours</span>
           <p className="gd-small">Ce que vivent les visiteurs. <b>Bon niveau</b> : {TARGETS.success} % et plus. <b>Pour le faire monter</b> : reteste les codes signalés dans « À faire » et rejette ceux qui sont morts.</p>
         </article>
         <article className="adm-panel">

@@ -40,7 +40,7 @@ const matchesFilter = (code: Code, filter: Filter, stale: Set<string>) => {
 };
 const statusTone: Record<Code['status'], Tone> = { verified: 'ok', to_test: 'warn', pending: 'muted', rejected: 'bad' };
 const shortTested = (iso: string | null) => iso ? `testé le ${parisDate(iso, { day: 'numeric', month: 'short' })}` : 'jamais testé';
-const cardMeta = (code: Code, copies: number) => `${code.creator}${copies > 0 ? ` · ${copies} copie${copies > 1 ? 's' : ''}` : ''} · ${code.votes} vote${code.votes > 1 ? 's' : ''}${code.votes > 0 ? ` · ${code.success} %` : ''} · ${shortTested(code.lastTestedAt)}`;
+const cardMeta = (code: Code, copies: number) => `${code.creator}${copies > 0 ? ` · ${copies} copie${copies > 1 ? 's' : ''}` : ''} · ${code.votes} vote${code.votes > 1 ? 's' : ''} depuis toujours${code.votes > 0 ? ` · ${code.success} %` : ''} · ${shortTested(code.lastTestedAt)}`;
 const testedLabel = (iso: string | null) => iso ? `Testé le ${parisDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Jamais testé';
 type WithCopies = Code & { copies: number };
 const sortFields: SortField<WithCopies>[] = [
@@ -48,8 +48,8 @@ const sortFields: SortField<WithCopies>[] = [
   { key: 'code', label: 'Code', value: code => code.code, text: true },
   { key: 'tool', label: 'Outil', value: code => code.tool, text: true },
   { key: 'creator', label: 'Créateur', value: code => code.creator, text: true },
-  { key: 'votes', label: 'Votes', value: code => code.votes },
-  { key: 'success', label: 'Réussite', value: code => code.success },
+  { key: 'votes', label: 'Votes depuis toujours', value: code => code.votes },
+  { key: 'success', label: 'Réussite depuis toujours', value: code => code.success },
   { key: 'tested', label: 'Dernier test', value: code => code.lastTestedAt },
   { key: 'copies', label: 'Copies du mois', value: code => code.copies },
 ];
@@ -136,7 +136,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
           <div className="adm-table-wrap adm-page-enter" key={`table-${current.page}`}>
             <table className="adm-table">
               <thead>
-                <tr><SortHeader sort={sort} field="code">Code</SortHeader><SortHeader sort={sort} field="tool">Outil</SortHeader><th scope="col">Réduction</th><SortHeader sort={sort} field="creator">Créateur</SortHeader><SortHeader sort={sort} field="votes">Votes</SortHeader><SortHeader sort={sort} field="success">Réussite</SortHeader><SortHeader sort={sort} field="copies">Copies</SortHeader><th scope="col">Statut</th><SortHeader sort={sort} field="tested">Test</SortHeader><th scope="col"><span className="sr-only">Actions</span></th></tr>
+                <tr><SortHeader sort={sort} field="code">Code</SortHeader><SortHeader sort={sort} field="tool">Outil</SortHeader><th scope="col">Réduction</th><SortHeader sort={sort} field="creator">Créateur</SortHeader><SortHeader sort={sort} field="votes">Votes (depuis toujours)</SortHeader><SortHeader sort={sort} field="success">Réussite (depuis toujours)</SortHeader><SortHeader sort={sort} field="copies">Copies</SortHeader><th scope="col">Statut</th><SortHeader sort={sort} field="tested">Test</SortHeader><th scope="col"><span className="sr-only">Actions</span></th></tr>
               </thead>
               <tbody>
                 {current.items.map(code => (
@@ -192,7 +192,7 @@ export function CodesView({ codes: rows, tools, categories, copies, ai }: { code
             ]} />
             <span className="eyebrow">Tests et dates</span>
             <DetailList items={[
-              { label: 'Votes', value: selected.votes > 0 ? `${selected.votes} vote${selected.votes > 1 ? 's' : ''} · ${selected.success} % de réussite` : 'Aucun vote' },
+              { label: 'Votes', value: selected.votes > 0 ? `${selected.votes} vote${selected.votes > 1 ? 's' : ''} depuis toujours · ${selected.success} % de réussite` : 'Aucun vote' },
               { label: 'Dernier test', value: testedLabel(selected.lastTestedAt) + (stale.has(selected.id) ? ' · à retester' : '') },
               { label: 'Testé au paiement', value: selected.paymentTestedAt && parisDate(selected.paymentTestedAt, { day: 'numeric', month: 'long', year: 'numeric' }) },
               { label: 'Valable jusqu’au', value: selected.expiresOn && `${calendarDay(selected.expiresOn, { day: 'numeric', month: 'long', year: 'numeric' })}${expiryOf(selected.expiresOn).state === 'expired' ? ' · date passée' : ''}` },

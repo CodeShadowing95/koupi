@@ -17,12 +17,13 @@ import { CodeThumbs } from '@/components/site/code-thumbs';
 import { CodeMenu } from '@/components/site/code-menu';
 import { CreatorMark } from '@/components/site/creator-mark';
 import { CODE_COPIED_EVENT, type CopiedCode } from '@/lib/vote-invite';
+import { feedbackSentence } from '@/lib/recent-feedback';
 
 // Le coupon du site : un seul modèle pour tous les codes (accueil, catégories, page Codes, créateurs, autres codes d'un outil).
-// Posé debout (talon en bas) dans une grille `.k-pass-grid`, couché (talon à droite) dans une liste `.k-pass-rows`. Même papier et même talon bleu, avec le créateur et les infos utiles (réduction, réussite, votes, date). Un clic sur le talon le détache
+// Posé debout (talon en bas) dans une grille `.k-pass-grid`, couché (talon à droite) dans une liste `.k-pass-rows`. Même papier et même talon bleu, avec le créateur et les infos utiles (réduction, retours des 30 derniers jours, date). Un clic sur le talon le détache
 // (bruit de déchirure), copie le code et ouvre le lien du créateur.
-// « Ça a marché ? » se vote avec les pouces à droite du nom de l'outil : 👍 avec le nombre de votes positifs, 👎 à côté.
-// Le pouce choisi reste coloré ; un vote tout juste donné ajoute +1 au compteur.
+// « Ça a marché ? » se vote avec les pouces à droite du nom de l'outil : 👍 et 👎, sans compteur.
+// Le pouce choisi reste coloré ; les retours des 30 derniers jours s'affichent dans une phrase du coupon.
 // La confiance tient dans une pastille posée sur le logo (coche verte « Source vérifiée », coche dorée
 // « Testé au paiement », sablier « À tester », point d'exclamation « Peut-être expiré ») ; à la place de l'ancien
 // badge, le logo de la plateforme d'où vient le code (YouTube, Instagram, TikTok, podcast…).
@@ -113,6 +114,7 @@ export function BoardingCoupon({ code, category, link, compact = false, light = 
           <span className="k-pass-discount is-detail">{code.discount}</span>
           {code.expiresOn && <small className="k-pass-expiry">{isExpired(code.expiresOn) ? 'Terminé le' : 'Jusqu’au'} {shortDate(code.expiresOn)}</small>}
         </p>
+        {feedbackSentence(code.feedback) && <p className="k-pass-feedback">{feedbackSentence(code.feedback)}</p>}
           </>}
       </div>
 

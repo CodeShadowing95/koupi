@@ -15,7 +15,7 @@ import { CreatorMore } from '@/components/site/creator-more';
 import { CreatorCodes } from '@/components/site/creator-codes';
 import { PlatformIcon } from '@/components/platform-icon';
 import { ExploreShell } from '@/components/site/explore-shell';
-import { workedVotes } from '@/lib/explore';
+import { sumFeedback } from '@/lib/recent-feedback';
 import { JsonLd } from '@/components/json-ld';
 import { creatorProfileLd } from '@/lib/structured-data';
 import { seoMonth, siteUrl } from '@/lib/seo';
@@ -58,7 +58,8 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
   const themes = creatorCategories(creatorCodes, tools);
   const toolCount = new Set(creatorCodes.map(code => code.toolSlug)).size;
   const verified = creatorCodes.filter(code => code.status === 'verified').length;
-  const votes = workedVotes(creatorCodes);
+  // Retours « ça marche » des 30 derniers jours seulement (pas de total depuis toujours).
+  const workedRecently = sumFeedback(creatorCodes.map(code => code.feedback)).up;
   const accounts = profile?.accounts ?? [];
   return (
     <ExploreShell codes={codes.filter(code => isPublic(code) && !isExpired(code.expiresOn))} tools={tools} families={families} now={Date.now()} active={{ kind: 'creator', slug: match.creatorSlug }} skipLabel="Aller à ses codes">
@@ -121,11 +122,11 @@ export default async function Creator({ params }: { params: Promise<{ slug: stri
           </div>
         </header>
 
-        {/* Les chiffres qui comptent pour décider : combien de codes, combien vérifiés par Merkod, les votes « ça marche ». */}
+        {/* Les chiffres qui comptent pour décider : combien de codes, combien vérifiés par Merkod, les retours « ça marche » des 30 derniers jours. */}
         <dl className="k-chan-stats">
           <div><dt>Codes actifs</dt><dd>{active.length}</dd></div>
           <div><dt>Codes à source vérifiée par Merkod</dt><dd>{verified}</dd></div>
-          <div><dt>Votes « ça marche »</dt><dd>{votes}</dd></div>
+          {workedRecently > 0 && <div><dt>Retours « ça marche » ces 30 jours</dt><dd>{workedRecently}</dd></div>}
           <div><dt>Copies ce mois-ci</dt><dd>{formatCopies(copies)}</dd></div>
         </dl>
 
