@@ -44,6 +44,20 @@ describe('annuaire', () => {
     expect(entries[1]).toMatchObject({ name: 'Ana', level: 'checked', codes: 2, tools: ['Notion', 'NordVPN'], themes: ['Productivité', 'VPN'], bio: 'Tech', copies: 3 });
   });
 
+  it('ignore les codes expirés, et masque un créateur dont tous les codes sont expirés', () => {
+    const now = new Date('2026-11-02T10:00:00Z');
+    const withExpired: Code[] = [
+      ...codes,
+      { ...base, id: '5', discount: '-90 %', expiresOn: '2026-10-01' },
+      { ...base, id: '6', creator: 'Zoé', creatorSlug: 'zoe', expiresOn: '2026-10-01' },
+    ];
+    const entries = buildDirectory({ codes: withExpired, tools }, facts, now);
+    expect(entries.map(entry => entry.slug)).toEqual(['bob', 'ana']);
+    const ana = entries[1];
+    expect(ana.codes).toBe(2);
+    expect(ana.top.id).toBe('2');
+  });
+
   it('met en avant la plus forte offre, avec ses logos et ses familles', () => {
     const [bob, ana] = buildDirectory({ codes, tools }, facts);
     expect(ana.top).toMatchObject({ id: '2', code: 'ANA', discount: '-50 % + 2 mois offerts', link: 'https://notion.so/ana' });

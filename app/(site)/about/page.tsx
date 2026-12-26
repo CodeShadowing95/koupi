@@ -1,5 +1,6 @@
 import Link from '@/components/site/site-pages';
 import { isPublic } from '@/lib/data';
+import { isExpired } from '@/lib/code-expiry';
 import { getCatalog, getCreatorFacts } from '@/lib/catalog-server';
 import { routes } from '@/lib/routes';
 import { Hero } from '@/components/site/hero';
@@ -28,7 +29,7 @@ const anchor = (id: AboutSectionId) => id;
 
 export default async function About() {
   const [{ codes, tools }, facts] = await Promise.all([getCatalog(), getCreatorFacts()]);
-  const live = codes.filter(isPublic);
+  const live = codes.filter(code => isPublic(code) && !isExpired(code.expiresOn));
   const featured = featuredPool(live);
   const total = compactCount(live.length);
   const creators = new Set(live.filter(code => code.creatorSlug).map(code => code.creator));
@@ -43,7 +44,7 @@ export default async function About() {
 
   return (
     <main>
-      <Hero codes={codes} tools={tools} />
+      <Hero codes={live} tools={tools} />
 
       <HowItWorks id={anchor('principe')} example={featured[0] && { tool: featured[0].tool, code: featured[0].code, discount: featured[0].discount, creator: featured[0].creator }} />
 

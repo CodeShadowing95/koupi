@@ -17,6 +17,16 @@ const codes = [
 ];
 const run = (patch: Partial<typeof DEFAULT_CATEGORY_FILTERS>) => browseCategory(codes, tools, { ...DEFAULT_CATEGORY_FILTERS, ...patch }, NOW);
 
+describe('browseCategory : codes expirés', () => {
+  it('exclut les codes dont la date de fin est passée', () => {
+    const withExpired = [...codes, code('old', 'nord', { expiresOn: '2026-10-01' }), code('ok', 'proton', { expiresOn: '2026-12-01' })];
+    const view = browseCategory(withExpired, tools, { ...DEFAULT_CATEGORY_FILTERS }, NOW);
+    const ids = view.codes.map(c => c.id);
+    expect(ids).not.toContain('old');
+    expect(ids).toContain('ok');
+  });
+});
+
 describe('browseCategory', () => {
   it('sans filtre, garde les codes de la catégorie, les plus fiables d’abord', () => {
     expect(run({}).codes.map(c => c.id)).toEqual(['a', 'c', 'b']);
