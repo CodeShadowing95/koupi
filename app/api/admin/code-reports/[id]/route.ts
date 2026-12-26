@@ -15,7 +15,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!parsed.ok) return NextResponse.json({ error: 'Requête invalide.' }, { status: parsed.status });
     const result = await handleCodeReport(getDb(), id, parsed.data);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.error === 'Signalement introuvable.' ? 404 : 400 });
-    if (result.data.archived) revalidateCatalog();
+    // La ligne « Signalement » du volet public dépend du statut des signalements : tout traitement vide le cache du catalogue.
+    revalidateCatalog();
     return NextResponse.json({ ok: true, ...result.data });
   } catch (error) {
     console.error('code report update failed', error);

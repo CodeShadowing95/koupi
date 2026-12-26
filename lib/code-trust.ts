@@ -9,10 +9,11 @@ import { FEEDBACK_DAYS, feedbackSentence } from './recent-feedback';
 
 /**
  * Faits dérivés sur un code, gardés dans le catalogue (une requête groupée par chargement, loadCatalog).
- * sourceCheckedAt : dernière fois que Merkod a relu la source de ce code (une analyse enregistrée), avec ou sans l'aide de l'IA.
+ * handVerifiedAt : dernière action « vérifié » d'un admin dans le journal (pas lastTestedAt, que « rejeté » écrit aussi).
+ * sourceCheckedAt : date de la dernière analyse automatique enregistrée ; sourceCheckedWithAi : l'IA y a produit une extraction.
  * reportedAt : seulement quand la règle de signalement a joué (code « à tester », 3 adresses différentes en 14 jours) : date du plus récent, sans nombre ni motif.
  */
-export type CodeTrust = { sourceCheckedAt?: string; sourceCheckedWithAi?: boolean; reportedAt?: string };
+export type CodeTrust = { handVerifiedAt?: string; sourceCheckedAt?: string; sourceCheckedWithAi?: boolean; reportedAt?: string };
 
 export type TrustRow = { key: 'source' | 'added' | 'tested' | 'payment' | 'check' | 'feedback' | 'report' | 'conditions'; label: string; text: string; href?: string };
 
@@ -41,8 +42,9 @@ export function trustRows(code: TrustInput, options: { hideFeedback?: boolean } 
 
   // Un code « à tester » n'a pas (ou plus) de vérification en cours : on le dit, avec la date du dernier test s'il y en a un.
   const tested = frenchDay(code.lastTestedAt);
+  const byHand = frenchDay(code.trust?.handVerifiedAt);
   if (code.status === 'verified') {
-    if (tested) rows.push({ key: 'tested', label: 'Contrôle', text: `Source vérifiée à la main par Merkod le ${tested}` });
+    if (byHand) rows.push({ key: 'tested', label: 'Contrôle', text: `Source vérifiée à la main par Merkod le ${byHand}` });
     const paid = frenchDay(code.paymentTestedAt);
     if (paid) rows.push({ key: 'payment', label: 'Test au paiement', text: `Essayé jusqu’au paiement le ${paid}, la réduction s’appliquait ce jour-là` });
   } else if (code.status === 'to_test') {
@@ -50,7 +52,7 @@ export function trustRows(code: TrustInput, options: { hideFeedback?: boolean } 
   }
 
   const checked = frenchDay(code.trust?.sourceCheckedAt);
-  if (checked) rows.push({ key: 'check', label: 'Analyse de la source', text: code.trust?.sourceCheckedWithAi ? `Source relue le ${checked}, avec l’aide de l’IA` : `Dernière analyse automatique de la source le ${checked}` });
+  if (checked) rows.push({ key: 'check', label: 'Analyse automatique', text: code.trust?.sourceCheckedWithAi ? `Dernière analyse le ${checked}, avec l’aide de l’IA` : `Dernière analyse automatique le ${checked}` });
 
   const feedback = feedbackSentence(code.feedback);
   if (feedback && !options.hideFeedback) rows.push({ key: 'feedback', label: `Retours (${FEEDBACK_DAYS} jours)`, text: feedback });
@@ -88,6 +90,8 @@ export function buildTrustFacts(result: TrustQueryResult): Map<string, CodeTrust
     if (line.kind === 'check') {
       const aiHelped = line.ai_at !== null && time(line.ai_at) === time(at);
       facts.set(line.code_id, { ...facts.get(line.code_id), sourceCheckedAt: iso(at), sourceCheckedWithAi: aiHelped });
+    } else if (line.kind === 'verify') {
+      facts.set(line.code_id, { ...facts.get(line.code_id), handVerifiedAt: iso(at) });
     } else if (line.kind === 'report') {
       facts.set(line.code_id, { ...facts.get(line.code_id), reportedAt: iso(at) });
     }

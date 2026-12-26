@@ -1,7 +1,7 @@
 // Lecture du catalogue (catégories, outils, codes) depuis la base.
 import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/db';
-import { categories as categoriesTable, categoryFamilies, codeReports, codes as codesTable, creatorAccounts, creators as creatorsTable, dailyCounters, tools as toolsTable, universes as universesTable, verificationChecks, watchedSources } from '@/db/schema';
+import { categories as categoriesTable, categoryFamilies, codeLogs, codeReports, codes as codesTable, creatorAccounts, creators as creatorsTable, dailyCounters, tools as toolsTable, universes as universesTable, verificationChecks, watchedSources } from '@/db/schema';
 import { appleEpisodeRef } from './apple-podcasts';
 import { creatorLevelFromAccounts } from './creator-level';
 import type { CreatorLevel } from './verification';
@@ -37,12 +37,16 @@ export async function loadCatalog(db: Db, options: { includeArchived?: boolean; 
       .where(and(inArray(dailyCounters.metric, ['vote_up', 'vote_down']), gte(dailyCounters.day, feedbackSinceDay(options.now ?? new Date()))))
       .groupBy(dailyCounters.metric, dailyCounters.key),
     // « Pourquoi on y croit » : UNE requête groupée pour tous les codes (jamais une par code), seulement des dates. L'admin n'affiche pas ce volet.
-    // « check » : dernière analyse de la source, et dernière analyse qui a utilisé l'IA (le modèle n'est renseigné que si l'IA a servi).
+    // « check » : dernière analyse, et dernière analyse où l'IA a réellement extrait quelque chose (pas un refus ni un appel sans résultat).
+    // « verify » : dernière action « marche » de l'admin dans le journal (la date seulement, jamais les notes).
     // « report » : seulement quand la règle de B1 a joué (code « à tester », au moins REPORT_FLAG_THRESHOLD adresses différentes sur
     // REPORT_FLAG_WINDOW_DAYS jours, signalements à traiter et postérieurs au dernier test) : la date du plus récent, jamais l'IP, le motif ni la note.
     options.includeArchived ? Promise.resolve([]) : db.execute(sql`
-      select 'check' as kind, code_id::text as code_id, max(created_at) as at, max(created_at) filter (where model is not null) as ai_at
+      select 'check' as kind, code_id::text as code_id, max(created_at) as at, max(created_at) filter (where model is not null and extracted is not null and not coalesce((extracted->'calls'->-1->>'refused')::boolean, false)) as ai_at
         from ${verificationChecks} where code_id is not null group by code_id
+      union all
+      select 'verify', code_id::text, max(created_at), null::timestamptz
+        from ${codeLogs} where action = 'verify' group by code_id
       union all
       select 'report', r.code_id::text, max(r.created_at), null::timestamptz
         from ${codeReports} r join ${codesTable} c on c.id = r.code_id

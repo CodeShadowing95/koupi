@@ -41,7 +41,7 @@ describe('trustRows', () => {
     const full = {
       ...base, lastTestedAt: '2026-04-01T08:00:00Z', paymentTestedAt: '2026-04-02T08:00:00Z', feedback: { up: 2, down: 1 },
       conditions: { newCustomersOnly: true, minPurchase: null, countries: null, discountKind: null },
-      trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true, reportedAt: '2026-04-04T08:00:00Z' },
+      trust: { handVerifiedAt: '2026-04-01T08:00:00Z', sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true, reportedAt: '2026-04-04T08:00:00Z' },
     };
     expect(keys(full)).toEqual(['source', 'added', 'tested', 'payment', 'check', 'feedback', 'report', 'conditions']);
   });
@@ -49,15 +49,16 @@ describe('trustRows', () => {
   it('dit la méthode de l’analyse : avec l’aide de l’IA seulement quand elle a servi', () => {
     const withAi = trustRows({ ...base, trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true } }).find(row => row.key === 'check');
     const without = trustRows({ ...base, trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: false } }).find(row => row.key === 'check');
-    expect(withAi?.text).toBe('Source relue le 3 avril 2026, avec l’aide de l’IA');
-    expect(without?.text).toBe('Dernière analyse automatique de la source le 3 avril 2026');
+    expect(withAi?.text).toBe('Dernière analyse le 3 avril 2026, avec l’aide de l’IA');
+    expect(without?.text).toBe('Dernière analyse automatique le 3 avril 2026');
     expect(without?.text).not.toMatch(/IA/);
   });
 
-  it('ne dit « vérifiée à la main » que pour un code vérifié et daté', () => {
-    expect(trustRows({ ...base, lastTestedAt: '2026-04-01T08:00:00Z' }).find(row => row.key === 'tested')?.text).toBe('Source vérifiée à la main par Merkod le 1er avril 2026');
-    expect(keys(base)).not.toContain('tested');
-    expect(keys({ ...base, status: 'pending', lastTestedAt: '2026-04-01T08:00:00Z' })).not.toContain('tested');
+  it('ne dit « vérifiée à la main » que pour un code vérifié avec une action « vérifié » datée, jamais d’après lastTestedAt', () => {
+    const withLog = { ...base, lastTestedAt: '2026-04-09T08:00:00Z', trust: { handVerifiedAt: '2026-04-01T08:00:00Z' } };
+    expect(trustRows(withLog).find(row => row.key === 'tested')?.text).toBe('Source vérifiée à la main par Merkod le 1er avril 2026');
+    expect(keys({ ...base, lastTestedAt: '2026-04-01T08:00:00Z' })).not.toContain('tested');
+    expect(keys({ ...withLog, status: 'pending' })).not.toContain('tested');
   });
 
   it('un code à tester le dit, avec le dernier test s’il y en a un', () => {
@@ -96,7 +97,7 @@ describe('trustRows', () => {
   it('ne promet jamais que le code marche', () => {
     const everything = trustRows({
       ...base, lastTestedAt: '2026-04-01T08:00:00Z', paymentTestedAt: '2026-04-02T08:00:00Z', feedback: { up: 2, down: 1 },
-      trust: { sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true, reportedAt: '2026-04-04T08:00:00Z' },
+      trust: { handVerifiedAt: '2026-04-01T08:00:00Z', sourceCheckedAt: '2026-04-03T08:00:00Z', sourceCheckedWithAi: true, reportedAt: '2026-04-04T08:00:00Z' },
     } satisfies Partial<Code> & typeof base);
     const text = [TRUST_SUMMARY, TRUST_NOTE, ...everything.flatMap(row => [row.label, row.text])].join(' ');
     expect(text).not.toMatch(/garanti|fiable|100 ?%|certifi|sûr/i);
@@ -125,6 +126,10 @@ describe('buildTrustFacts', () => {
     expect(facts.get('a')).toEqual({ sourceCheckedAt: '2026-04-03T08:00:00.000Z', sourceCheckedWithAi: false, reportedAt: '2026-04-04T08:00:00.000Z' });
     expect(facts.get('z')).toEqual({ reportedAt: '2026-04-05T08:00:00.000Z' });
     expect(facts.has('q')).toBe(false);
+  });
+
+  it('lit la date de la dernière action « vérifié »', () => {
+    expect(buildTrustFacts([{ kind: 'verify', code_id: 'a', at: '2026-04-01T08:00:00Z', ai_at: null }]).get('a')).toEqual({ handVerifiedAt: '2026-04-01T08:00:00.000Z' });
   });
 
   it('ignore une date illisible ou un type de ligne inconnu', () => {
